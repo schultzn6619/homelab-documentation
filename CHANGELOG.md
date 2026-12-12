@@ -26,7 +26,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 - Re-patched on the same version, rebuilt from the upstream base in report mode: CouchDB 3.5.3, Vaultwarden 1.37.5, slskd 0.26.2, Immich machine learning v3.4.2, plus Immich's Valkey and Postgres from the digests pinned in upstream v3.4.2's compose file.
 - Backups first, in `/mnt/storage/backups/pre-update-2026-12-12/`: Home Assistant config, LiveSync `cli-db/` and `vault/`, all of `/mnt/storage/n8n` (taken with n8n stopped), an Immich `pg_dumpall`, a Vaultwarden backup and data tar, and a Nextcloud `pg_dump` plus data tar.
-- The unpatched base images were deleted again after patching. Images of the previous versions are kept for rollback.
+- The unpatched base images were deleted again after patching. The previous versions' images were deleted later the same day, at the user's request, so a rollback means pulling the old tag again (and re-patching it, for the patched services). The backups above stay.
 
 **Verified.**
 
