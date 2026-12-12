@@ -12,12 +12,12 @@ Per-service reference. Versions are what was running on 2026-10-13. Hostnames ar
 | Nextcloud AIO | Nextcloud 35.0.3 | Compose + AIO | `nextcloud` (`~/nextcloud`) | `/mnt/storage/nextcloud`, AIO volumes | always |
 | Vaultwarden | 1.37.5 (pinned) | Compose | `vaultwarden` (`/mnt/storage/vaultwarden`) | `/mnt/storage/vaultwarden/data` | unless-stopped |
 | Obsidian LiveSync (CouchDB + CLI) | CouchDB 3.5.3, LiveSync CLI 1.0.43 (both pinned) | Compose | `obsidian-livesync` (`/mnt/storage/obsidian-livesync`) | `/mnt/storage/obsidian-livesync` | unless-stopped |
-| n8n | 2.49.6 | Compose | `n8n` (`~/n8n`) | `/mnt/storage/n8n` | unless-stopped |
-| Navidrome | 0.64.2 (pinned) | Compose | `music` (`~/homelab/music`) | `/mnt/storage/music/navidrome`, library `/mnt/storage/music/library` | unless-stopped |
+| n8n | 3.5.6 | Compose | `n8n` (`~/n8n`) | `/mnt/storage/n8n` | unless-stopped |
+| Navidrome | 0.65.0 (pinned) | Compose | `music` (`~/homelab/music`) | `/mnt/storage/music/navidrome`, library `/mnt/storage/music/library` | unless-stopped |
 | slskd (Soulseek client) | 0.26.2 (pinned) | Compose | `music` | `/mnt/storage/music/slskd` | unless-stopped |
 | IT-Tools | `2024.10.22-7ca5933` (pinned; upstream unchanged since 2024) | Compose | `utilities` (`~/homelab/utilities`) | none | unless-stopped |
-| SnapOtter | 2.3.0 (pinned) | Compose | `utilities` | volume `SnapOtter-data` | unless-stopped |
-| Home Assistant | 2026.11.3 (pinned) | Compose | `homeassistant` (`~/homelab/homeassistant`) | `/mnt/storage/homeassistant/config` | unless-stopped |
+| SnapOtter | 2.4.0 (pinned) | Compose | `utilities` | volume `SnapOtter-data` | unless-stopped |
+| Home Assistant | 2026.12.2 (pinned) | Compose | `homeassistant` (`~/homelab/homeassistant`) | `/mnt/storage/homeassistant/config` | unless-stopped |
 | UniFi OS Server | 5.1.42 | systemd + rootless Podman | – | `uosserver` user's Podman storage | on-failure |
 
 Sanitised copies of every Compose file are in [`compose/`](../compose).
@@ -37,7 +37,7 @@ Defines the shared `proxy` network and the three infrastructure containers.
 
 Container and Compose management UI. It replaced Portainer on 2026-11-25.
 
-- Image `getarcaneapp/manager:v3.1.1`, UI on 3552. No published port: it is reached only through NPM as `arcane.`. Portainer also published 9000 on the LAN address.
+- Image `getarcaneapp/manager:v3.3.1`, UI on 3552. No published port: it is reached only through NPM as `arcane.`. Portainer also published 9000 on the LAN address.
 - Mounts the Docker socket read-write, which is equivalent to root on the host.
 - Works directly on Compose folders on disk. `~/homelab` is the projects directory, and `/mnt/storage/vaultwarden` and `/mnt/storage/obsidian-livesync` are mounted at their real paths and scanned through `/mnt/storage`. Inside the container, `/mnt/storage` contains only those two folders. All nine projects show up, and edits in Arcane change the same files as editing by hand. It runs as UID 1000, so it cannot edit the root-owned `~/homelab/nextcloud/docker-compose.yml` or read `vaultwarden/data`.
 - `ARCANE_ENCRYPTION_KEY` is in `~/homelab/homelab-core/arcane.env` (mode 600, see [`arcane.env.example`](../compose/homelab-core/arcane.env.example)). Users, settings and sessions are in the `arcane_data` volume. Both are in the nightly backup.
@@ -104,10 +104,10 @@ Replaces Trilium as the notes system (migrated 2026-10-25). Notes are an Obsidia
 
 ## n8n
 
-- Image `n8nio/n8n:2.49.6` (pinned), state (SQLite database, credentials encryption key, workflows) in `/mnt/storage/n8n`.
+- Image `n8nio/n8n:3.5.6` (pinned), state (SQLite database, credentials encryption key, workflows) in `/mnt/storage/n8n`.
 - Configured for `https://n8n.example.duckdns.org`.
 - Updated by hand; the weekly update check reports new releases. Not included in the backup script.
-- Bind-mounts the vault folder `/mnt/storage/obsidian-livesync/vault/Rocketbook Inbox` at `/home/node/.n8n-files/rocketbook`. n8n 2.x only lets file nodes use `~/.n8n-files`, and mounting just this folder keeps n8n out of the rest of the vault.
+- Bind-mounts the vault folder `/mnt/storage/obsidian-livesync/vault/Rocketbook Inbox` at `/home/node/.n8n-files/rocketbook`. n8n 2.x and later only let file nodes use `~/.n8n-files`, and mounting just this folder keeps n8n out of the rest of the vault.
 
 ### Workflow "Rocketbook → Obsidian"
 
@@ -163,7 +163,7 @@ Two utility containers in the Compose project `utilities` ([Compose file](../com
 
 | | IT-Tools | SnapOtter |
 |---|---|---|
-| Image | `corentinth/it-tools:2024.10.22-7ca5933` | `snapotter/snapotter:2.3.0` (12.5 GB) |
+| Image | `corentinth/it-tools:2024.10.22-7ca5933` | `snapotter/snapotter:2.4.0` (12.5 GB) |
 | What it is | Collection of developer utilities | File conversion, compression, OCR, transcription, and local AI tools |
 | Network | `proxy`, as `it-tools` | `proxy`, as `SnapOtter` with the alias `snapotter` |
 | State | none | external volume `SnapOtter-data` (the data from the earlier container) |
@@ -174,7 +174,7 @@ Two utility containers in the Compose project `utilities` ([Compose file](../com
 
 Home automation, Container install (no Supervisor, so no add-on store), added on 2026-11-25 ([Compose file](../compose/homeassistant/docker-compose.yml)).
 
-- Image `homeassistant/home-assistant:2026.11.3` from Docker Hub, so the weekly update check does not depend on GHCR.
+- Image `homeassistant/home-assistant:2026.12.2` from Docker Hub, so the weekly update check does not depend on GHCR.
 - `network_mode: host`, so mDNS and SSDP discovery of LAN devices works. It listens on port 8123 on every interface. UFW only admits 8123 from `172.16.0.0/12`, so the LAN and the internet cannot reach it directly; it is reached through NPM as `ha.` (and directly over Tailscale, like every host port).
 - NPM reaches it at the host address, like UniFi, because a host-network container is not on `proxy`. Home Assistant trusts `X-Forwarded-For` only from NPM's static address `172.18.255.10`.
 - Since 2026.x the HTTP settings (reverse proxy, trusted proxies, port) live in `.storage/http`, edited in the UI under the network settings. `configuration.yaml` is read for them only once, on first start, and a changed setting is a trial that reverts after five minutes unless an admin confirms it. Keep `trusted_proxies` in step with NPM's address.

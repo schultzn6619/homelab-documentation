@@ -17,7 +17,7 @@ services:
       proxy:
 
   snapotter:
-    image: snapotter/snapotter:2.3.0-patched   # Arcane/Copa OS-package patch of snapotter/snapotter:2.3.0
+    image: snapotter/snapotter:2.4.0-patched   # Arcane/Copa OS-package patch of snapotter/snapotter:2.4.0
     pull_policy: never
     container_name: SnapOtter
     restart: unless-stopped

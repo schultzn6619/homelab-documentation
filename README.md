@@ -100,7 +100,7 @@ More detail: [`docs/architecture.md`](docs/architecture.md)
 | Nextcloud AIO (Nextcloud 34) | Files and documents | Compose `nextcloud` + AIO-managed containers | `cloud.` |
 | Vaultwarden 1.37 | Password manager | Compose `vaultwarden` | `vault.` |
 | Obsidian LiveSync (CouchDB 3.5) | Sync server for the Obsidian notes vault | Compose `obsidian-livesync` | `obsidian.` |
-| n8n 2.36 | Workflow automation | Compose `n8n` | `n8n.` |
+| n8n 3.5 | Workflow automation | Compose `n8n` | `n8n.` |
 | IT-Tools | Developer utilities | Compose `utilities` | `it.` |
 | SnapOtter 2.3 | File conversion, OCR, local AI tools | Compose `utilities` | `tools.` |
 | Home Assistant 2026.11 | Home automation | Compose `homeassistant`, host network | `ha.` |

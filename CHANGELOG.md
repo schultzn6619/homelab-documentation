@@ -4,6 +4,51 @@ A dated record of changes made to the server. Each entry corresponds to one comm
 
 Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
+## 2026-12-12
+
+### Container updates and re-patching: Arcane, n8n 3.x, Home Assistant, Navidrome, SnapOtter, LiveSync CLI, Nextcloud AIO
+
+**Problem.** The Monday image update checks on 2026-11-30 and 2026-12-07 listed six pending releases, among them Arcane security fixes and the Home Assistant 2026.12.2 security release. n8n's 3.x line had left early access: GitHub's latest release and Docker Hub's `stable` tag are both 3.5.6, which was the condition for leaving 2.49.6. Arcane's nightly scans also showed new glibc and OpenSSL CVEs with Debian fixes in images that had been patched on 2026-11-25.
+
+**Changed.**
+
+- Version updates. The Copa-patched ones were scanned, patched in report mode and scanned again before the switch:
+
+  | Service | From | To |
+  |---|---|---|
+  | Arcane | v3.1.1 | v3.3.1 (OIDC, agent and project-path hardening) |
+  | n8n | 2.49.6 | 3.5.6 (one-way database migration) |
+  | Home Assistant | 2026.11.3-patched | 2026.12.2-patched |
+  | Navidrome | 0.64.2-patched | 0.65.0-patched |
+  | SnapOtter | 2.3.0-patched | 2.4.0-patched |
+  | LiveSync CLI | 1.0.52-cli | 1.0.54-cli |
+  | Nextcloud AIO | images refreshed through the mastercontainer, two passes | Nextcloud stays on 35.0.3 |
+
+- Re-patched on the same version, rebuilt from the upstream base in report mode: CouchDB 3.5.3, Vaultwarden 1.37.5, slskd 0.26.2, Immich machine learning v3.4.2, plus Immich's Valkey and Postgres from the digests pinned in upstream v3.4.2's compose file.
+- Backups first, in `/mnt/storage/backups/pre-update-2026-12-12/`: Home Assistant config, LiveSync `cli-db/` and `vault/`, all of `/mnt/storage/n8n` (taken with n8n stopped), an Immich `pg_dumpall`, a Vaultwarden backup and data tar, and a Nextcloud `pg_dump` plus data tar.
+- The unpatched base images were deleted again after patching. Images of the previous versions are kept for rollback.
+
+**Verified.**
+
+- Every container is healthy, and every NPM proxy host answers.
+- Navidrome, Arcane and n8n ran their database migrations cleanly. n8n logs "Recorded version change: 2.49.6 -> 3.5.6".
+- LiveSync logs "LiveSync active". Immich answers `/api/server/ping`. Home Assistant logged no errors at startup.
+- Both database dumps contain "dump complete". The Vaultwarden backup passes `PRAGMA integrity_check`.
+- Arcane's scans of the running images found 0 critical and 0 high in Navidrome, Vaultwarden, slskd, Valkey, n8n, LiveSync CLI, Arcane and the rescanned AIO images. Home Assistant went from 13 critical / 212 high in the base image to 0 / 30.
+
+**Still open.**
+
+- The Rocketbook workflow's IMAP trigger fails to activate because Gmail rejects the stored app password (`AUTHENTICATIONFAILED`). The upgrade did not cause this: a direct IMAP login with the same credential fails too. A new app password has to go into the "IMAP account" credential.
+- Some CVEs are left that Copa cannot fix, because they sit in application dependencies, not OS packages:
+  - Immich Postgres, 4 critical: Go stdlib 1.18 in a bundled binary.
+  - Immich machine learning, 2 critical: Python `anyio` and `certifi`.
+  - Immich server, 69 high.
+  - NPM, 46 high.
+  - CouchDB, 11 high: `jackson-databind`.
+
+  These wait for upstream releases.
+- n8n logs that the internal task-runner mode is deprecated. It still works.
+
 ## 2026-11-27
 
 ### Stopped self-testing the NVMe after repeated host freezes (finding 20)
