@@ -6,6 +6,20 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Deleted today's pre-update backups
+
+**Changed.**
+
+- Deleted `/mnt/storage/backups/pre-update-2026-12-21/` (814 MB): the copies taken before today's updates of CouchDB, Home Assistant, Vaultwarden, n8n, LiveSync, Arcane and Immich, including the two Immich database dumps and Postgres folder copies.
+
+**Verified.**
+
+- An on-demand run of `homelab-backup.service` finished with "all steps ok" (snapshot `5f8568f1`). Its Immich dump is from PostgreSQL 19.0, ends with "dump complete" and holds all 5,055 assets.
+
+**Still open.**
+
+- Rolling back any of today's updates now restores from restic. The `homelab-daily`, `homelab-music` and `homelab-immich` snapshots from 2026-12-21 00:00 were taken before the updates. The Compose and `.env` `.bak-2026-12-21-*` files beside the Immich stack are kept.
+
 ### Deleted the Immich rollback copies
 
 **Changed.**
