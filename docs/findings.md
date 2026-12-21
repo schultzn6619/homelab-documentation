@@ -24,6 +24,7 @@ Results of a full review of the live host on **2026-10-13**, roughly ordered by 
 | 18 | [Data disk is past its rated load cycles](#18-data-disk-is-past-its-rated-load-cycles) | Medium | Partly fixed 2026-11-03 |
 | 19 | [SSH password login was enabled by a drop-in](#19-ssh-password-login-was-enabled-by-a-drop-in) | High | **Fixed 2026-10-13** |
 | 20 | [Host froze during the NVMe self-test](#20-host-froze-during-the-nvme-self-test) | High | Partly fixed 2026-11-27 |
+| 21 | [Cache SSD timeout took the data filesystem read-only](#21-cache-ssd-timeout-took-the-data-filesystem-read-only) | High | Partly fixed 2026-12-20 |
 
 ---
 
@@ -348,3 +349,19 @@ Each freeze left the host off until someone power-cycled it (about 11 hours, 41 
 3. In the BIOS, turn off CSM so the legacy entries stop coming back, and set the clock to UTC. *Open (needs hands-on access).*
 4. Check Sabrent for a newer firmware release for this drive. *Checked 2026-11-27; deferred.* The drive is the first Rocket revision (Phison E12, PCI `1987:5012`) on Phison's generic firmware. Forum reports describe a 12.2 and a 12.3. No release notes for either were found, and nothing says they fix hangs or self-test problems. LVFS (`fwupdmgr get-updates`) has no release for it. The update is a Windows tool or Sabrent's Control Panel, and it only works with the drive in the M.2 slot. This host has no Windows, so it would mean booting a Windows USB stick. Forum reports also disagree on whether the update wipes the drive, so imaging `/` first is required. Flashing from Linux with `nvme fw-download` would need the image pulled out of the Windows tool, which is too risky on the only boot drive. Revisit only if the host freezes again with self-tests off; at that point consider replacing the drive instead.
 
+## 21. Cache SSD timeout took the data filesystem read-only
+
+> **Partly fixed 2026-12-20.** The filesystem was recovered with no data loss and the cache now runs in writethrough mode. Still open: why the SSD stopped responding. See the [changelog](../CHANGELOG.md#recovered-the-data-filesystem-after-a-cache-ssd-timeout-and-fixed-the-unifi-backup-path-finding-21).
+
+**Observed.** At 02:42 on 2026-12-20 the 112 GB Kingston A400 cache SSD (`sda`) stopped answering for about 35 seconds. A batch of reads and writes failed with `DID_TIME_OUT`. bcache was in writeback mode with dirty data on the SSD, so it logged "cache is dirty, stop it to avoid potential data corruption" and detached the cache. ext4 on `bcache0` aborted its journal and remounted itself read-only (`emergency_ro`). Immich's Postgres crash-looped on "Input/output error" and "Read-only file system". Every other service with data on `/mnt/storage` stayed up but could not write.
+
+The SSD's SMART data shows no errors: no reallocated, uncorrectable or CRC counts, and an empty error log. It read at normal speed the same evening. Its scheduled short self-test started at 02:26 and completed without error before the timeout, so the self-test is not an obvious cause.
+
+**Impact.** About 18.5 hours of degraded service for everything on `/mnt/storage`, and Immich was down entirely. In writeback mode, a permanent SSD failure at that moment would have lost the dirty data and left the HDD's filesystem inconsistent.
+
+**Fix.**
+
+1. Stop the containers that use `/mnt/storage` and unmount it. Re-register the SSD and then the HDD with bcache so the cache journal replays and the dirty data is still there. *Done 2026-12-20.*
+2. Switch to `writethrough` so the SSD never holds the only copy of a write, and let the dirty data flush. *Done 2026-12-20.*
+3. Only then run `e2fsck -f`. Running it before step 2 would have made the missing writes permanent. *Done 2026-12-20.*
+4. Find out why the SSD hung, for example by checking for A400 firmware updates and watching for further timeouts. If it happens again, replace the SSD or drop the cache (`none`). *Open.*

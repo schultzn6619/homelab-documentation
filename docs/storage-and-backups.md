@@ -31,7 +31,7 @@ There is no RAID. Each tier is a single disk.
 |---|---|
 | Backing device | 3.6 TB HDD (whole disk) |
 | Cache device | 112 GB SATA SSD (whole disk) |
-| Cache mode | `writeback` |
+| Cache mode | `writethrough` (was `writeback` until 2026-12-20; see finding 21) |
 | `writeback_percent` | 10 |
 | `sequential_cutoff` | 4 MB (larger sequential I/O bypasses the cache) |
 | Bucket size | 512 KiB |
@@ -39,7 +39,7 @@ There is no RAID. Each tier is a single disk.
 | Cache hit ratio (lifetime) | 90% |
 | Cache space available | 95% |
 
-**What writeback means here.** Writes are acknowledged once they are on the SSD and flushed to the HDD afterwards. If the SSD fails while dirty data is outstanding, the filesystem on the HDD is missing those writes and may be inconsistent. With a single cache SSD and a single backing disk, this tier optimises for speed and capacity, not durability. Backups are the durability layer.
+**Why writethrough.** In writeback mode, writes were acknowledged once they were on the SSD and flushed to the HDD afterwards, so an SSD failure with dirty data outstanding leaves the HDD's filesystem missing those writes. That happened on 2026-12-20: the SSD stopped responding for about 35 seconds, bcache stopped the device to protect the dirty data, and ext4 on `bcache0` went read-only (finding 21). The cache now runs in writethrough mode: every write reaches the HDD before it is acknowledged, and the SSD only speeds up reads. Losing the SSD can no longer lose data or corrupt the filesystem. The mode is stored in the backing device's superblock, so it survives reboots. Backups are still the durability layer.
 
 Useful checks:
 

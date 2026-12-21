@@ -4,6 +4,35 @@ A dated record of changes made to the server. Each entry corresponds to one comm
 
 Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
+## 2026-12-20
+
+### Recovered the data filesystem after a cache SSD timeout, and fixed the UniFi backup path (finding 21)
+
+**Problem.** Immich was crash-looping and `homelab-backup.service` was failing. These were two separate faults:
+
+- At 02:42 the bcache cache SSD stopped responding for about 35 seconds. bcache was in writeback mode with dirty data on the SSD, so it detached the cache, and ext4 on `/mnt/storage` aborted its journal and went read-only. Immich's Postgres restarted on every I/O error. The other services on `/mnt/storage` could not write either.
+- The backup had failed every night since 2026-12-14 on one step, "unifi autobackups". UniFi OS Server recreated its `uosserver_var_lib_unifi` volume empty on 2026-12-13, and its scheduled backups live in `uosserver_data/_data/unifi/data/backup/autobackup`. Every other step kept succeeding, including the 00:00 run before the SSD fault.
+
+**Changed.**
+
+- Stopped the 11 containers with data on `/mnt/storage` and unmounted it. Re-registered `sda` (cache) and then `sdb` (backing) with bcache. The cache journal replayed ("129 keys in 19 entries") and `bcache0` reattached to the same cache set.
+- Set the cache mode to `writethrough` and waited for the state to reach `clean`. The new mode is in the backing device's superblock, so it persists.
+- Ran `e2fsck -f -p` on `/dev/bcache0`. It replayed the journal and fixed the filesystem. Remounted read-write and started the containers.
+- Pointed `UNIFI_BACKUPS` in [`homelab-backup.sh`](scripts/homelab-backup.sh) at the new path. The previous script is kept at `/usr/local/bin/homelab-backup.sh.bak-2026-12-20`.
+- Updated the bcache sections of the README, [architecture](docs/architecture.md) and [storage and backups](docs/storage-and-backups.md) docs.
+
+**Verified.**
+
+- A second `e2fsck -f -n` pass exits 0. `lost+found` is empty, and the directory that returned I/O errors (Immich's Postgres data) reads normally.
+- Postgres ran normal crash recovery and came up healthy. A full `pg_dump` of the Immich database succeeds, and it holds 5,053 assets.
+- All containers are healthy. No new ext4 or bcache errors in the kernel log.
+- A manual run of `homelab-backup.service` finished with "all steps ok", including "unifi autobackups".
+
+**Still open.**
+
+- Why the SSD hung. SMART is clean and its self-test that night passed (finding 21, step 4).
+- The Immich photo library and the rest of `/mnt/storage` still have no off-machine backup (finding 2).
+
 ## 2026-12-12
 
 ### Container updates and re-patching: Arcane, n8n 3.x, Home Assistant, Navidrome, SnapOtter, LiveSync CLI, Nextcloud AIO

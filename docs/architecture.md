@@ -66,9 +66,9 @@ The host does not accept tailnet DNS itself (`CorpDNS` off); it keeps using the 
 - `99-tailscale.conf` enables IPv4 and IPv6 forwarding.
 - `tailscale-gro.service` turns on UDP GRO forwarding on the NIC before `tailscaled` starts, which Tailscale recommends for subnet-router throughput.
 
-### bcache in writeback mode
+### bcache in writethrough mode
 
-Application data sits on a 4 TB HDD with a 112 GB SATA SSD as cache. Writeback mode acknowledges writes once they hit the SSD, which gives the best latency but means the SSD briefly holds the only copy of recent writes. That trade-off is only acceptable with working backups. See [storage and backups](storage-and-backups.md#bcache).
+Application data sits on a 4 TB HDD with a 112 GB SATA SSD as cache. Until 2026-12-20 the cache ran in writeback mode, which acknowledges writes once they hit the SSD and so leaves the SSD briefly holding the only copy of recent writes. A 35-second SSD timeout that day took the data filesystem read-only (finding 21), so the cache now runs in writethrough mode: writes go to the HDD before they are acknowledged, and the SSD only caches reads. See [storage and backups](storage-and-backups.md#bcache).
 
 ### Thermal watchdog
 

@@ -7,7 +7,7 @@ export RESTIC_REPOSITORY="/var/backups/restic-repo"
 export RESTIC_PASSWORD_FILE="/root/.restic-password"
 
 STAGING="/var/backups/staging"   # staging also on the SSD now
-UNIFI_BACKUPS="/home/uosserver/.local/share/containers/storage/volumes/uosserver_var_lib_unifi/_data/backup/autobackup"
+UNIFI_BACKUPS="/home/uosserver/.local/share/containers/storage/volumes/uosserver_data/_data/unifi/data/backup/autobackup"
 FAILED=()
 
 # Run one step; on failure record it and carry on, so one broken source

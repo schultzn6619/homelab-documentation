@@ -10,7 +10,7 @@ A single self-hosted server I built, hardened, and maintain as a hands-on projec
 |---|---|
 | Host | `nath-serv`, Gigabyte B450 AORUS M, Ryzen 5 2600X (6c/12t), 32 GB RAM |
 | OS | Ubuntu Server 26.04.1 LTS, kernel 7.0 |
-| Storage | 238 GB NVMe (OS, Docker, backups) + 3.6 TB HDD cached by a 112 GB SATA SSD (bcache, writeback) |
+| Storage | 238 GB NVMe (OS, Docker, backups) + 3.6 TB HDD cached by a 112 GB SATA SSD (bcache, writethrough) |
 | Containers | Docker 29.9 with Compose v5: 9 Compose projects, 22 running containers |
 | Also on the host | UniFi OS Server 5.1 (vendor-managed rootless Podman), Tailscale subnet router |
 | Access | LAN and Tailscale only; nothing is port-forwarded from the internet |
@@ -20,7 +20,7 @@ A single self-hosted server I built, hardened, and maintain as a hands-on projec
 
 - **Reverse-proxied Docker stack.** Nginx Proxy Manager terminates TLS with a wildcard Let's Encrypt certificate (DNS-01 via DuckDNS). Application containers join a shared `proxy` network and are reached by container name instead of publishing ports.
 - **Remote access without open ports.** The host is a Tailscale subnet router for the LAN. Split-horizon DNS makes the same hostnames resolve to the proxy on and off the LAN.
-- **Tiered storage.** bcache puts a SATA SSD in front of a 4 TB HDD in writeback mode, so bulk data lives on cheap disk with SSD-speed hot paths.
+- **Tiered storage.** bcache puts a SATA SSD in front of a 4 TB HDD in writethrough mode, so bulk data lives on cheap disk with SSD-speed reads, and a cache failure cannot lose writes.
 - **Thermal watchdog.** A bash service throttles, then pauses, the photo library's ML workload before the CPU reaches its shutdown limit.
 - **Host hardening.** Key-only SSH for a single allowed user, root login disabled, UFW, fail2ban, unattended security updates.
 - **Daily backups.** `pg_dump` plus restic on a systemd timer, with each source as an independent step so one failure cannot cancel the rest.
