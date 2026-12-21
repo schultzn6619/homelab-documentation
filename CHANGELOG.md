@@ -6,6 +6,20 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Deleted the images replaced by today's updates
+
+**Changed.**
+
+- Deleted `couchdb:3.5.3-patched`, `homeassistant/home-assistant:2026.12.2-patched`, `vaultwarden/server:1.37.5-patched`, `n8nio/n8n:3.5.6`, `ghcr.io/vrtmrz/livesync-cli:1.0.54-cli` and `getarcaneapp/manager:v3.3.1`. No container used them. This frees about 2 GB on `/`: most of their layers are shared with the new images.
+
+**Verified.**
+
+- None of the six tags is left in `docker images`, and every container is still running with no unhealthy ones.
+
+**Still open.**
+
+- A rollback now means pulling the old image again, re-patching it in Arcane if it was patched, and restoring the matching backup from `/mnt/storage/backups/pre-update-2026-12-21/`. The n8n database migration is one-way, so n8n also needs its data restored.
+
 ### Turned on Arcane's out-of-memory, crash and health-check alerts
 
 **Problem.** Arcane v3.4.0 added Discord notifications for containers killed for running out of memory, containers that die, and failing health checks. They are off by default.
