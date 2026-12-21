@@ -5,7 +5,7 @@ Results of a full review of the live host on **2026-10-13**, roughly ordered by 
 | # | Finding | Priority | Status |
 |---|---|---|---|
 | 1 | [Nightly backups have been failing since 2026-09-22](#1-nightly-backups-have-been-failing-since-2026-09-22) | High | **Fixed 2026-10-13** |
-| 2 | [Backups do not protect against losing the machine](#2-backups-do-not-protect-against-losing-the-machine) | High | Open |
+| 2 | [Backups do not protect against losing the machine](#2-backups-do-not-protect-against-losing-the-machine) | High | Partly fixed 2026-12-20 |
 | 3 | [Nothing alerts on failure](#3-nothing-alerts-on-failure) | High | **Fixed 2026-11-03** |
 | 4 | [Reboot pending for a kernel update](#4-reboot-pending-for-a-kernel-update) | Medium | Open |
 | 5 | [`homelab-core` Compose file has drifted from what is deployed](#5-homelab-core-compose-file-has-drifted-from-what-is-deployed) | Medium | Partly fixed 2026-11-04 |
@@ -54,20 +54,20 @@ The script runs `mongodump` inside a Docker container called `unifi-db`. That co
 **Observed.**
 
 - The restic repository is at `/var/backups/restic-repo` on the NVMe, the same disk as the operating system and in the same chassis as the data.
-- Immich's photo and video library (17 GB, the only irreplaceable bulk data) is not in the backup. Only its database is.
+- *Fixed 2026-12-20:* Immich's photo and video library (17 GB, the only irreplaceable bulk data) was not in the backup, only its database. The originals are now backed up in place (step 3).
 - *Fixed 2026-11-25:* n8n, Nginx Proxy Manager and Arcane (Portainer's replacement) were not included. All three are now.
 - Retention is three snapshots, so three days of history.
 - Vaultwarden and Trilium are copied with `cp -a` while running. A SQLite database copied mid-write with its WAL file can be inconsistent.
 - Nextcloud's data directory is first copied in full to staging on the NVMe and then stored again in the repository on the same disk, so it needs twice its size in free space on the root filesystem as it grows.
 - No restore has been tested.
 
-**Impact.** A failed NVMe loses the OS and all backups together. Theft, fire, or a power-supply fault loses everything. The data tier is a single HDD behind a single writeback cache SSD, so backups are the only redundancy it has.
+**Impact.** A failed NVMe loses the OS and all backups together. Theft, fire, or a power-supply fault loses everything. The data tier is a single HDD behind a single cache SSD, so backups are the only redundancy it has.
 
 **Fix.**
 
 1. Add a second restic repository off the host: an external USB disk, another machine over SFTP, or an object-storage bucket. restic encrypts client-side, so an untrusted remote is acceptable. `restic copy` can replicate the local repo.
 2. Back up `/mnt/storage` paths directly with restic rather than copying to staging first. Keep staging only for database dumps.
-3. Include `/mnt/storage/immich/library`, `/mnt/storage/n8n`, the Compose directories with their `.env` files, `/usr/local/bin/*.sh`, and `/etc/systemd/system/*.service|*.timer`.
+3. Include `/mnt/storage/immich/library` (*done 2026-12-20*), `/mnt/storage/n8n` (*done 2026-11-25*), the Compose directories with their `.env` files, `/usr/local/bin/*.sh`, and `/etc/systemd/system/*.service|*.timer`.
 4. For SQLite services use `sqlite3 <db> ".backup '<dest>'"`, or stop the container for the copy.
 5. Use a time-based retention policy, for example `--keep-daily 7 --keep-weekly 4 --keep-monthly 6`.
 6. Schedule a quarterly restore test into a scratch directory.

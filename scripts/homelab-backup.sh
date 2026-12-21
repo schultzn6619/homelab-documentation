@@ -98,19 +98,26 @@ step "n8n" n8n_state
 # --- Back up staging with restic (writes land on the SSD) ---
 step "restic backup" restic backup "$STAGING" --tag homelab-daily
 
-# --- Music library: backed up in place (no staging copy); restic only adds new files ---
-# The repo is on the system SSD, so refuse if the library wouldn't leave 20 GB free.
-music_library() {
-  local lib=/mnt/storage/music/library need free
-  need=$(( $(du -sk "$lib" | cut -f1) + 20*1024*1024 ))
+# --- Media libraries: backed up in place (no staging copy); restic only adds new files ---
+# The repo is on the system SSD, so refuse if a library wouldn't leave 20 GB free.
+# Usage: library_backup <name> <tag> <path>...
+library_backup() {
+  local name=$1 tag=$2 need free; shift 2
+  need=$(( $(du -sck "$@" | tail -1 | cut -f1) + 20*1024*1024 ))
   free=$(df -k --output=avail "$RESTIC_REPOSITORY" | tail -1)
   if [ "$free" -lt "$need" ]; then
-    echo "music library: not enough space on the backup disk (free ${free}K, need ${need}K)" >&2
+    echo "$name: not enough space on the backup disk (free ${free}K, need ${need}K)" >&2
     return 1
   fi
-  restic backup "$lib" --tag homelab-music
+  restic backup "$@" --tag "$tag"
 }
-step "music library" music_library
+step "music library" library_backup "music library" homelab-music /mnt/storage/music/library
+
+# Immich: originals, uploads in progress, profile pictures and Immich's own DB dumps.
+# thumbs/ and encoded-video/ are left out: Immich regenerates them from the originals.
+IMMICH_LIB=/mnt/storage/immich/library
+step "immich library" library_backup "immich library" homelab-immich \
+  "$IMMICH_LIB/library" "$IMMICH_LIB/upload" "$IMMICH_LIB/profile" "$IMMICH_LIB/backups"
 
 # --- Prune: keep only the last 3 snapshots ---
 # Skipped after any failure, so an incomplete run never pushes out a good snapshot.

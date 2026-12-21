@@ -6,6 +6,26 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-20
 
+### Added the Immich photo library to the nightly backup (finding 2)
+
+**Problem.** Only Immich's database was backed up. The photo and video library, the only irreplaceable bulk data on the server, was in no backup at all. The cache SSD fault earlier the same day showed how exposed it was.
+
+**Changed.**
+
+- [`homelab-backup.sh`](scripts/homelab-backup.sh) backs up the Immich library in place as a separate restic snapshot tagged `homelab-immich`. It includes `library/` (originals), `upload/`, `profile/` and `backups/` (Immich's own database dumps). `thumbs/` and `encoded-video/` (3 GB) are left out, because Immich regenerates them from the originals.
+- The music library step and the new step share one function, `library_backup`, with the same 20 GB free-space guard on the NVMe.
+- Updated [storage and backups](docs/storage-and-backups.md) (diagram, steps, coverage) and finding 2.
+
+**Verified.**
+
+- A manual run finished with "all steps ok". The first Immich snapshot (`8da2a519`) holds 9,486 files, 15.6 GiB, and took 13 minutes. Later runs only add new files.
+- `restic check` reports no errors. A randomly picked photo restored from the snapshot is byte-identical to the original (`cmp`).
+- The NVMe has 133 GB free afterwards.
+
+**Still open.**
+
+- Every copy is still on the same machine, and the repository shares the NVMe with the OS. An off-host repository is the main part of finding 2 that remains.
+
 ### Recovered the data filesystem after a cache SSD timeout, and fixed the UniFi backup path (finding 21)
 
 **Problem.** Immich was crash-looping and `homelab-backup.service` was failing. These were two separate faults:
