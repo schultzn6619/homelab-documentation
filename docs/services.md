@@ -10,7 +10,7 @@ Per-service reference. Versions are what was running on 2026-10-13. Hostnames ar
 | Arcane | 3.1.1 (pinned) | Compose | `homelab-core` | volume `arcane_data` | unless-stopped |
 | Immich | 3.1.0 (pinned) | Compose | `immich` (`~/homelab/immich`) | `/mnt/storage/immich` | always |
 | Nextcloud AIO | Nextcloud 35.0.3 | Compose + AIO | `nextcloud` (`~/nextcloud`) | `/mnt/storage/nextcloud`, AIO volumes | always |
-| Vaultwarden | 1.37.5 (pinned) | Compose | `vaultwarden` (`/mnt/storage/vaultwarden`) | `/mnt/storage/vaultwarden/data` | unless-stopped |
+| Vaultwarden | 1.38.0 (pinned) | Compose | `vaultwarden` (`/mnt/storage/vaultwarden`) | `/mnt/storage/vaultwarden/data` | unless-stopped |
 | Obsidian LiveSync (CouchDB + CLI) | CouchDB 3.5.4, LiveSync CLI 1.0.54 (both pinned) | Compose | `obsidian-livesync` (`/mnt/storage/obsidian-livesync`) | `/mnt/storage/obsidian-livesync` | unless-stopped |
 | n8n | 3.5.6 | Compose | `n8n` (`~/n8n`) | `/mnt/storage/n8n` | unless-stopped |
 | Navidrome | 0.65.0 (pinned) | Compose | `music` (`~/homelab/music`) | `/mnt/storage/music/navidrome`, library `/mnt/storage/music/library` | unless-stopped |
@@ -83,7 +83,7 @@ The Compose file only starts the AIO master container. The master then creates a
 
 ## Vaultwarden
 
-- Image `vaultwarden/server:1.37.5`, SQLite database and attachments in `/mnt/storage/vaultwarden/data` (root-only, mode 700; the container runs as root).
+- Image `vaultwarden/server:1.38.0`, SQLite database and attachments in `/mnt/storage/vaultwarden/data` (root-only, mode 700; the container runs as root).
 - `SIGNUPS_ALLOWED=false`: there is one account, and new users join by invitation. Invitations stay enabled, so the web vault still shows its sign-up page, but registration without an invitation is refused.
 - Pinned to a version tag and updated by hand (see [update policy](#update-policy)).
 

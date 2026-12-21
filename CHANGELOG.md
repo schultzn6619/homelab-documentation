@@ -6,6 +6,27 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Updated Vaultwarden to 1.38.0
+
+**Problem.** Vaultwarden 1.38.0 (released 2026-12-20) fixes two security advisories, both medium severity: admin panel role changes (GHSA-mjm7-vhfm-hjp7) and account recovery enrollment (GHSA-9f85-5g8x-mrr8). The server ran the Arcane-patched 1.37.5.
+
+**Changed.**
+
+- Read the release notes. No configuration change is needed for a single-user server. Clients must be 2026.12.0 or newer for this release, and accounts upgraded to the new V2 encryption need clients from 2026.10.1 on.
+- Stopped the container and backed up `data/` to `/mnt/storage/backups/pre-update-2026-12-21/vaultwarden-data.tgz` (root, mode 600).
+- Upstream `vaultwarden/server:1.38.0` has no fixable vulnerabilities, and Arcane's patch refused it ("no OS package updates available for this image"). Like CouchDB, it runs the upstream image: [its Compose file](compose/vaultwarden/docker-compose.yml) now uses `vaultwarden/server:1.38.0` without `pull_policy: never`.
+- Added `vaultwarden` to Arcane's `autoUpdateExcludedContainers`, so updates stay manual.
+- Updated the version in [services](docs/services.md).
+
+**Verified.**
+
+- The backup's `db.sqlite3` passes `PRAGMA integrity_check` and holds 1 user and 73 items.
+- The container is healthy and logs version 1.38.0 with no errors. Through the reverse proxy, the web vault answers 200 and `/api/alive` answers.
+
+**Still open.**
+
+- The `vaultwarden/server:1.37.5-patched` image is kept for rollback until the next update round.
+
 ### Updated CouchDB to 3.5.4 and Home Assistant to 2026.12.3
 
 **Problem.** This week's [update check](docs/services.md#image-update-check) reported patch releases for two of the Arcane-patched images: CouchDB 3.5.3 → 3.5.4 and Home Assistant 2026.12.2 → 2026.12.3.
@@ -25,7 +46,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Still open.**
 
-- Vaultwarden 1.38.0 (minor release, needs a backup check first), n8n 3.6.8, Arcane v3.4.2, livesync-cli 1.0.57-cli and Immich v4.0.0 (major) are not applied.
+- n8n 3.6.8, Arcane v3.4.2, livesync-cli 1.0.57-cli and Immich v4.0.0 (major) are not applied.
 - The previous images (`couchdb:3.5.3-patched`, `home-assistant:2026.12.2-patched`) are kept for rollback until the next update round.
 
 ### Fixed the weekly image update check timing out on Immich's tags
