@@ -6,6 +6,27 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Removed unused host packages and services
+
+**Problem.** Several Ubuntu Server defaults ran or were installed with nothing using them. `kdump-tools` reserved 1 GiB of the 30 GiB of RAM for crash dumps (`crashkernel=`, with no kernel panic in the logs) and added 11 s to boot. `snapd` ran at boot and on timers with no snaps installed. `upower` ran on a machine with no battery, and `apport` prepared crash reports for Canonical. All containers were checked too: each runs a different service, so none was removed.
+
+**Changed.**
+
+- Purged `snapd`, `open-vm-tools`, `cloud-init`, `upower`, `kdump-tools` and `apport`, plus 29 libraries and tools that only they used (`kexec-tools`, `makedumpfile`, `crash`, `cloud-init-base`, `python3-apport`, `usbmuxd` and others).
+- This also removed the `ubuntu-server` and `ubuntu-server-minimal` meta-packages. The 46 packages they still pulled in are marked as manually installed, so a later `apt autoremove` cannot remove them. fwupd's libraries (`libjcat1`, `libflashrom1`, `json-glib`, `libftdi1`, `freeipmi`, `snmp`) and `gdisk` were also marked as manually installed and kept.
+- Ran `update-grub`: the generated config no longer has `crashkernel=`, so the 1 GiB is freed at the next reboot.
+- Disabled `lvm2-monitor` (no LVM volumes), removed an empty orphaned Docker volume left by the PostgreSQL upgrade, and cleared apport's stale failed state.
+- Updated [host](docs/host.md).
+
+**Verified.**
+
+- `apt-get -s autoremove` has nothing left to remove. `/snap` and `/var/lib/snapd` are gone. `systemctl --failed` lists no units.
+- All containers keep running. `homelab-health-check.py --dry-run` reports no problems.
+
+**Still open.**
+
+- The 1 GiB crash-kernel reservation remains until the next reboot.
+
 ### Switched backup retention to 7 daily, 4 weekly and 6 monthly snapshots (finding 2)
 
 **Problem.** `restic forget --keep-last 3` kept three snapshots per group, so the repository went back about three days. After today's pre-update copies were deleted, the snapshots from 2026-12-21 00:00 were the only way to roll back today's updates, and they would have been pruned on 2026-12-23.

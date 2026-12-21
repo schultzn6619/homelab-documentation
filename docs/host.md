@@ -84,7 +84,9 @@ Third-party APT sources: Docker and Tailscale. No snaps are installed.
 
 `docker`, `containerd`, `tailscaled`, `ssh`, `fail2ban`, `ufw`, `chrony`, `smartmontools`, `unattended-upgrades`, `rsyslog`, `cron`, `fwupd`, `sysstat`.
 
-`ModemManager`, `multipathd` and `open-iscsi` were enabled by the Ubuntu Server defaults and were disabled on 2026-11-03 (no modem, multipath devices or iSCSI targets). `udisks2` and `upower` are still enabled.
+`ModemManager`, `multipathd` and `open-iscsi` were enabled by the Ubuntu Server defaults and were disabled on 2026-11-03 (no modem, multipath devices or iSCSI targets). `udisks2` is still enabled.
+
+Removed on 2026-12-21 as unused: `snapd` (no snaps installed), `open-vm-tools` (VMware guest tools; this is bare metal), `cloud-init` (already disabled), `upower` (no battery), `kdump-tools` (reserved 1 GiB of RAM for crash dumps through `crashkernel=`) and `apport` (crash reporter), with the packages only they used. `lvm2-monitor` is disabled, because there are no LVM volumes. The `ubuntu-server` and `ubuntu-server-minimal` meta-packages went with them. Everything they had pulled in is marked as manually installed, so `apt autoremove` keeps it.
 
 ### Failed units
 
