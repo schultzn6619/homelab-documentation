@@ -56,7 +56,7 @@ The script runs `mongodump` inside a Docker container called `unifi-db`. That co
 - The restic repository is at `/var/backups/restic-repo` on the NVMe, the same disk as the operating system and in the same chassis as the data.
 - *Fixed 2026-12-20:* Immich's photo and video library (17 GB, the only irreplaceable bulk data) was not in the backup, only its database. The originals are now backed up in place (step 3).
 - *Fixed 2026-11-25:* n8n, Nginx Proxy Manager and Arcane (Portainer's replacement) were not included. All three are now.
-- Retention is three snapshots, so three days of history.
+- *Fixed 2026-12-21:* retention was three snapshots, so three days of history. It is now 7 daily, 4 weekly and 6 monthly (step 5).
 - Vaultwarden and Trilium are copied with `cp -a` while running. A SQLite database copied mid-write with its WAL file can be inconsistent.
 - Nextcloud's data directory is first copied in full to staging on the NVMe and then stored again in the repository on the same disk, so it needs twice its size in free space on the root filesystem as it grows.
 - No restore has been tested.
@@ -69,7 +69,7 @@ The script runs `mongodump` inside a Docker container called `unifi-db`. That co
 2. Back up `/mnt/storage` paths directly with restic rather than copying to staging first. Keep staging only for database dumps.
 3. Include `/mnt/storage/immich/library` (*done 2026-12-20*), `/mnt/storage/n8n` (*done 2026-11-25*), the Compose directories with their `.env` files, `/usr/local/bin/*.sh`, and `/etc/systemd/system/*.service|*.timer`.
 4. For SQLite services use `sqlite3 <db> ".backup '<dest>'"`, or stop the container for the copy.
-5. Use a time-based retention policy, for example `--keep-daily 7 --keep-weekly 4 --keep-monthly 6`.
+5. Use a time-based retention policy, for example `--keep-daily 7 --keep-weekly 4 --keep-monthly 6` (*done 2026-12-21*).
 6. Schedule a quarterly restore test into a scratch directory.
 
 ## 3. Nothing alerts on failure

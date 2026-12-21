@@ -119,10 +119,11 @@ IMMICH_LIB=/mnt/storage/immich/library
 step "immich library" library_backup "immich library" homelab-immich \
   "$IMMICH_LIB/library" "$IMMICH_LIB/upload" "$IMMICH_LIB/profile" "$IMMICH_LIB/backups"
 
-# --- Prune: keep only the last 3 snapshots ---
+# --- Prune: keep 7 daily, 4 weekly and 6 monthly snapshots per group ---
+# Snapshots tagged "keep" (restic tag --add keep <id>) are never pruned; remove the tag to release one.
 # Skipped after any failure, so an incomplete run never pushes out a good snapshot.
 if [ "${#FAILED[@]}" -eq 0 ]; then
-  step "restic forget" restic forget --keep-last 3 --prune
+  step "restic forget" restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --keep-tag keep --prune
 fi
 
 # --- Clean staging so next run starts fresh ---

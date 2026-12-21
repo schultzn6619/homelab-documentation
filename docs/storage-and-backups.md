@@ -113,7 +113,7 @@ flowchart LR
     S --> R["restic backup<br/>/var/backups/restic-repo<br/>(NVMe)"]
     M["/mnt/storage/music/library<br/>(backed up in place)"] --> R
     I["/mnt/storage/immich/library originals<br/>(backed up in place)"] --> R
-    R --> F["restic forget<br/>--keep-last 3 --prune<br/>(only if every step succeeded)"]
+    R --> F["restic forget<br/>--keep-daily 7 --keep-weekly 4 --keep-monthly 6<br/>--keep-tag keep --prune<br/>(only if every step succeeded)"]
     F --> X[empty staging]
 ```
 
@@ -128,7 +128,7 @@ flowchart LR
 | n8n | `/mnt/storage/n8n` copied with `rsync`, without event logs or `crash.journal`. `database.sqlite` is copied with SQLite's online backup API. `config` holds the key that encrypts saved credentials, so it is required for a restore |
 | Nginx Proxy Manager, Arcane | The `homelab-core` volumes are copied from `/var/lib/docker/volumes` with `rsync`, without NPM's logs. NPM's `database.sqlite` and Arcane's `*.db` files are copied with SQLite's online backup API. Arcane's `arcane.env` is included, because its stored secrets cannot be decrypted without that key |
 | Repository | restic 0.18, local repo on the NVMe, password in `/root/.restic-password` |
-| Retention | last 3 snapshots per group (restic groups by host and paths, so the daily, music and Immich snapshots are kept separately) |
+| Retention | 7 daily, 4 weekly and 6 monthly snapshots per group (restic groups by host and paths, so the daily, music and Immich snapshots are kept separately). A snapshot tagged `keep` is never pruned: `restic tag --add keep <id>` pins one, for example before an upgrade, and `restic tag --remove keep <id>` releases it |
 | Failure handling | Each source is an independent step. A failed step is logged and the rest still run; the script exits non-zero at the end, and pruning is skipped so a partial run cannot evict a good snapshot |
 | Staging | `/var/backups/staging`, mode 700, emptied before and after each run |
 

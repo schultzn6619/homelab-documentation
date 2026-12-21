@@ -6,6 +6,26 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Switched backup retention to 7 daily, 4 weekly and 6 monthly snapshots (finding 2)
+
+**Problem.** `restic forget --keep-last 3` kept three snapshots per group, so the repository went back about three days. After today's pre-update copies were deleted, the snapshots from 2026-12-21 00:00 were the only way to roll back today's updates, and they would have been pruned on 2026-12-23.
+
+**Changed.**
+
+- [`homelab-backup.sh`](scripts/homelab-backup.sh) now prunes with `restic forget --keep-daily 7 --keep-weekly 4 --keep-monthly 6 --keep-tag keep --prune`, which is step 5 of finding 2. As before, pruning is skipped after any failed step.
+- Snapshots tagged `keep` are never pruned. `--keep-daily` keeps only the newest snapshot of each day, so on its own it would have dropped the 00:00 pre-update snapshots in favour of today's manual runs. Tagged them `keep`: `1215d149` (daily), `b68c8f6b` (music) and `7842e468` (Immich).
+- Updated [storage and backups](docs/storage-and-backups.md) and [finding 2](docs/findings.md).
+
+**Verified.**
+
+- A dry run of the new policy kept all three tagged snapshots.
+- A manual run of `homelab-backup.service` finished with "all steps ok". The new prune removed only the superseded 14:51 snapshot in each group, leaving 9 snapshots: 2026-12-20 21:10, the tagged 00:00 ones, and 14:58.
+
+**Still open.**
+
+- The `keep` tags pin today's pre-update snapshots indefinitely. Remove them with `restic tag --remove keep` once the updates have proven themselves.
+- The rest of finding 2 is still open: there is no off-host copy, and no restore has been tested.
+
 ### Deleted the November and 2026-12-12 pre-update backups
 
 **Changed.**
