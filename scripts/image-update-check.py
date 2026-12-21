@@ -99,20 +99,21 @@ def running_pinned():
     return out
 
 
-def list_tags(repo):
+def list_tags(repo, current=None):
     if repo.startswith("ghcr.io/"):
         path = repo[len("ghcr.io/"):]
         token = http_json(f"https://ghcr.io/token?scope=repository:{path}:pull")["token"]
-        tags, last = [], None
-        while True:
-            url = f"https://ghcr.io/v2/{path}/tags/list?n=1000"
-            if last:
-                url += "&last=" + urllib.parse.quote(last)
-            page = http_json(url, {"Authorization": f"Bearer {token}"}).get("tags") or []
-            tags += page
-            if len(page) < 1000:
+        # ghcr.io lists tags oldest first and `last` must name an existing tag, so
+        # starting at the running tag returns only the ones pushed after it. Immich
+        # has ~245,000 tags (one per commit and variant): listing them all took
+        # 245 requests and ran into ghcr.io's rate limit. ghcr.io answers an
+        # unknown `last` with no tags, so an empty answer is checked with a full
+        # listing.
+        if current:
+            tags = list_tags_ghcr(path, token, current)
+            if tags:
                 return tags
-            last = page[-1]
+        return list_tags_ghcr(path, token, None)
     if "/" not in repo:
         repo = "library/" + repo
     elif "." in repo.split("/")[0]:
@@ -128,6 +129,20 @@ def list_tags(repo):
         if not url:
             break
     return tags
+
+
+def list_tags_ghcr(path, token, last):
+    """Tags of a ghcr.io repository pushed after tag `last` (all of them if None)."""
+    tags = []
+    while True:
+        url = f"https://ghcr.io/v2/{path}/tags/list?n=1000"
+        if last:
+            url += "&last=" + urllib.parse.quote(last)
+        page = http_json(url, {"Authorization": f"Bearer {token}"}).get("tags") or []
+        tags += page
+        if len(page) < 1000:
+            return tags
+        last = page[-1]
 
 
 def newer_tags(current, tags):
@@ -176,7 +191,7 @@ def build_report():
     skip = ignored()
     for name, repo, tag, patched in running_pinned():
         try:
-            newer = [t for t in newer_tags(tag, list_tags(repo)) if f"{name}:{t}" not in skip]
+            newer = [t for t in newer_tags(tag, list_tags(repo, tag)) if f"{name}:{t}" not in skip]
             stable = stable_versions(repo) if newer else None
             if stable is not None:
                 newer = [t for t in newer if t.lstrip("v") in stable]

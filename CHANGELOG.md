@@ -4,6 +4,28 @@ A dated record of changes made to the server. Each entry corresponds to one comm
 
 Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
+## 2026-12-21
+
+### Fixed the weekly image update check timing out on Immich's tags
+
+**Problem.** `image-update-check.service` failed on 2026-12-21 with `Result: timeout`, killed at its 10-minute limit, so no update report was posted. Its run time had been growing each week: 2 minutes on 2026-12-07, 3 minutes on 2026-12-14. Almost all of it went to listing the tags of `ghcr.io/immich-app/immich-machine-learning`, which has about 245,000 tags (one per commit and variant): 245 requests of 1,000 tags each, plus 36 for `immich-server`. That many requests made GHCR answer `429 Too Many Requests`, and each 429 cost a 30 s back-off. A traced dry run took 400 to 520 s, with 8 back-offs.
+
+**Changed.**
+
+- [`image-update-check.py`](scripts/image-update-check.py) lists GHCR tags starting at the running tag. GHCR lists tags oldest first and pages with `last=<tag>`, so this returns only the tags pushed since. GHCR answers an unknown tag with an empty list, so an empty answer is followed by a full listing, which keeps a deleted or retagged release from hiding updates.
+- Documented this in [services](docs/services.md#image-update-check).
+- Cleared the unit's failed state with `systemctl reset-failed`.
+
+**Verified.**
+
+- Traced dry run: 67 requests (11 pages for `immich-machine-learning`, 2 for `immich-server`), no 429s, 28 s in total. The report has the same 8 updates as the old version's report, including Immich v3.4.3 and v4.0.0.
+- For a tag GHCR doesn't have, the fallback lists all 135 `livesync-cli` tags and finds the same 3 newer releases.
+- Installed to `/usr/local/bin`. `systemctl start image-update-check.service` finished in 28 s with `Result=success` and posted this week's report to Discord. `systemctl --failed` lists no units.
+
+**Still open.**
+
+- Updates the report lists: Immich v4.0.0 (major version), n8n 3.6.8, Arcane v3.4.2, livesync-cli 1.0.57-cli, CouchDB 3.5.4, Home Assistant 2026.12.3, Vaultwarden 1.38.0. None were applied.
+
 ## 2026-12-20
 
 ### Retry transient ListenBrainz failures in Discover Weekly
