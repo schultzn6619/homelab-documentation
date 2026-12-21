@@ -7,7 +7,7 @@ Per-service reference. Versions are what was running on 2026-10-13. Hostnames ar
 | Service | Version | Managed by | Compose project (real path) | Data | Restart |
 |---|---|---|---|---|---|
 | Nginx Proxy Manager | 2.17.1 (pinned) | Compose | `homelab-core` (`~/homelab/homelab-core`) | volumes `npm_data`, `npm_letsencrypt` | unless-stopped |
-| Arcane | 3.1.1 (pinned) | Compose | `homelab-core` | volume `arcane_data` | unless-stopped |
+| Arcane | 3.4.2 (pinned) | Compose | `homelab-core` | volume `arcane_data` | unless-stopped |
 | Immich | 3.1.0 (pinned) | Compose | `immich` (`~/homelab/immich`) | `/mnt/storage/immich` | always |
 | Nextcloud AIO | Nextcloud 35.0.3 | Compose + AIO | `nextcloud` (`~/homelab/nextcloud`) | `/mnt/storage/nextcloud`, AIO volumes | always |
 | Vaultwarden | 1.38.0 (pinned) | Compose | `vaultwarden` (`/mnt/storage/vaultwarden`) | `/mnt/storage/vaultwarden/data` | unless-stopped |
