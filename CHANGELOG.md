@@ -23,9 +23,9 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 - After the reboot no systemd units had failed, all 22 containers were running with no restarts, and `homelab-health-check.py` reported "All checks passed". All 13 proxied sites answered over HTTPS with valid certificates.
 - Arcane timed out connecting to Docker during boot and then recovered: it recorded the creation and deletion of a test volume.
 
-**Still open.**
+**Explained.**
 
-- USB port 1-10 fails to enumerate at every boot (error -71). This predates today's changes. The cause is unknown.
+- USB port 1-10 has failed to enumerate at every boot since 2026-11-25 (error -71). The cause is the keyboard plugged into it (Obins, USB ID `04d9:8009`), not the server: it does not respond while the server boots, and the kernel gives up after about two seconds. The logs show the same keyboard connecting normally later on 2026-11-25 and 2026-11-27, and other devices working on that port. The error is harmless, but the keyboard may not work at the console after a reboot until it is reconnected.
 
 ### Removed unused host packages and services
 
