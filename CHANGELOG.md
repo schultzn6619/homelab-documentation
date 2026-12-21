@@ -18,7 +18,8 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Still open.**
 
-- Rolling back any of today's updates now restores from restic. The `homelab-daily`, `homelab-music` and `homelab-immich` snapshots from 2026-12-21 00:00 were taken before the updates. The Compose and `.env` `.bak-2026-12-21-*` files beside the Immich stack are kept.
+- Rolling back any of today's updates now restores from restic. The `homelab-daily`, `homelab-music` and `homelab-immich` snapshots from 2026-12-21 00:00 were taken before the updates.
+- Also deleted the `.bak-2026-12-21-*` copies of the Immich Compose and `.env` files.
 
 ### Deleted the Immich rollback copies
 
