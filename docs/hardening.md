@@ -40,7 +40,7 @@ sudo sshd -T | grep -Ei 'passwordauthentication|permitrootlogin|pubkeyauthentica
 | Default outbound | ACCEPT |
 | Default forward | ACCEPT (required for the Tailscale subnet router and Docker) |
 
-Live rules on 2026-11-03 (`sudo ufw status verbose`), 14 in total:
+Live rules on 2026-12-21 (`sudo ufw status verbose`), 15 in total:
 
 | To | Action | From | Still meaningful? |
 |---|---|---|---|
@@ -49,6 +49,7 @@ Live rules on 2026-11-03 (`sudo ufw status verbose`), 14 in total:
 | 8080/tcp | allow | LAN | Yes. UniFi device inform |
 | 3478/udp | allow | LAN | Yes. UniFi STUN |
 | 10001/udp | allow | LAN | Yes. UniFi discovery |
+| 5514/udp | allow | LAN | Yes. Syslog from the UniFi devices, added 2026-12-21 |
 | 11443/tcp | allow | `172.16.0.0/12` | Yes. Lets Nginx Proxy Manager reach the UniFi UI from the Docker network |
 | 8123/tcp | allow | `172.16.0.0/12` | Yes. Lets Nginx Proxy Manager reach Home Assistant, which uses host networking |
 | 443/tcp | allow | anywhere, IPv4 and IPv6 | No effect. The port is published by Docker |
@@ -56,7 +57,7 @@ Live rules on 2026-11-03 (`sudo ufw status verbose`), 14 in total:
 
 The `DOCKER-USER` chain is empty for both IPv4 and IPv6, so nothing restricts Docker-published ports beyond their bind address.
 
-UniFi OS Server also listens on 8444, 8880 to 8882, 6789, 5671, 9543, 28082, 5514/udp, and 10003/udp. None of those is allowed, so they are reachable only over Tailscale. That is fine unless the hotspot portal, mobile speed test, or remote syslog features are wanted on the LAN.
+UniFi OS Server also listens on 8444, 8880 to 8882, 6789, 5671, 9543, 28082, and 10003/udp. None of those is allowed, so they are reachable only over Tailscale. That is fine unless the hotspot portal or mobile speed test features are wanted on the LAN.
 
 ### Docker and the firewall
 

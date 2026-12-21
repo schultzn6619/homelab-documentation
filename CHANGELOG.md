@@ -6,6 +6,27 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Allowed UniFi syslog through the firewall, and checked the server after a reboot
+
+**Problem.** UniFi OS Server listens for syslog on UDP 5514, but no UFW rule allowed it, so messages from three LAN devices were dropped. Each drop was also logged: about 13,650 kernel log lines between 2026-12-01 and 2026-12-20.
+
+**Changed.**
+
+- Added a UFW rule allowing 5514/udp from the LAN, with the comment `UniFi syslog`.
+- Rebooted at 15:10, which completes the package removal below.
+- Updated the firewall table in [hardening](docs/hardening.md).
+
+**Verified.**
+
+- The new rule's packet counter shows LAN traffic being accepted, and no 5514 blocks have been logged since it was added.
+- The 1 GiB crash-kernel reservation is gone: `crashkernel=` is no longer on the kernel command line.
+- After the reboot no systemd units had failed, all 22 containers were running with no restarts, and `homelab-health-check.py` reported "All checks passed". All 13 proxied sites answered over HTTPS with valid certificates.
+- Arcane timed out connecting to Docker during boot and then recovered: it recorded the creation and deletion of a test volume.
+
+**Still open.**
+
+- USB port 1-10 fails to enumerate at every boot (error -71). This predates today's changes. The cause is unknown.
+
 ### Removed unused host packages and services
 
 **Problem.** Several Ubuntu Server defaults ran or were installed with nothing using them. `kdump-tools` reserved 1 GiB of the 30 GiB of RAM for crash dumps (`crashkernel=`, with no kernel panic in the logs) and added 11 s to boot. `snapd` ran at boot and on timers with no snaps installed. `upower` ran on a machine with no battery, and `apport` prepared crash reports for Canonical. All containers were checked too: each runs a different service, so none was removed.
@@ -25,7 +46,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Still open.**
 
-- The 1 GiB crash-kernel reservation remains until the next reboot.
+- The 1 GiB crash-kernel reservation remains until the next reboot. (Done the same day, see the entry above.)
 
 ### Switched backup retention to 7 daily, 4 weekly and 6 monthly snapshots (finding 2)
 
