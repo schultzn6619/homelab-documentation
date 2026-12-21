@@ -6,6 +6,27 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Updated n8n to 3.6.8 and the LiveSync CLI to 1.0.57
+
+**Problem.** This week's update check reported n8n 3.5.6 → 3.6.8 and `livesync-cli` 1.0.54 → 1.0.57. Neither image is patched in Arcane: n8n uses a hardened base that Copa cannot patch, and `livesync-cli` runs the upstream image.
+
+**Changed.**
+
+- Read the release notes. n8n 3.6.x lists no breaking changes. The only entry in n8n's breaking-changes file is unreleased and concerns `N8N_SCHEDULER_*` settings, which this server doesn't set. LiveSync 1.0.55 to 1.0.57 restructure start-up and add a guard that asks before recording many missing files as deleted. 1.0.55 asks that any initial Fetch be finished first, and none was running.
+- With both containers stopped, backed up `/mnt/storage/n8n` (`n8n-3.5.6-full.tgz`) and the LiveSync `cli-db/` and `vault/` (`livesync-cli-db-vault.tgz`) to `/mnt/storage/backups/pre-update-2026-12-21/` (root, mode 600). The n8n database migration is one-way, so a rollback means restoring that tarball with the 3.5.6 image.
+- Changed the tags in [the n8n Compose file](compose/n8n/docker-compose.yml) and [the LiveSync Compose file](compose/obsidian-livesync/docker-compose.yml), then pulled and recreated both containers.
+- Fixed the Compose paths for n8n, Immich and Nextcloud in [operations](docs/operations.md), [services](docs/services.md), [storage and backups](docs/storage-and-backups.md) and [findings](docs/findings.md). The docs said `~/n8n`, `~/immich` and `~/nextcloud`, but the projects run from `~/homelab/n8n`, `~/homelab/immich` and `~/homelab/nextcloud`. Also updated the versions in services.
+
+**Verified.**
+
+- n8n ran its database migrations, logged "Recorded version change: 3.5.6 -> 3.6.8", is healthy, `/healthz` answers `{"status":"ok"}`, and the "Rocketbook → Obsidian" workflow is still active.
+- `livesync-cli` started without the legacy-state error, finished its initial replication and logged "LiveSync active". It is healthy. Checksums of the 839 vault files (excluding `.obsidian/`) are identical before and after the update.
+
+**Still open.**
+
+- n8n logs that the internal Python task runner can't start because the image has no Python. This doesn't affect JavaScript Code nodes; Python Code nodes would need an external runner.
+- The previous images are kept for rollback until the next update round.
+
 ### Updated Vaultwarden to 1.38.0
 
 **Problem.** Vaultwarden 1.38.0 (released 2026-12-20) fixes two security advisories, both medium severity: admin panel role changes (GHSA-mjm7-vhfm-hjp7) and account recovery enrollment (GHSA-9f85-5g8x-mrr8). The server ran the Arcane-patched 1.37.5.

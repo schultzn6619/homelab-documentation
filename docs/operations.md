@@ -8,9 +8,9 @@ Day-to-day procedures for this host. Paths are the real ones on the server; `~` 
 |---|---|
 | `homelab-core` (NPM, Arcane) | `~/homelab/homelab-core` |
 | `utilities` (IT-Tools, SnapOtter) | `~/homelab/utilities` |
-| `immich` | `~/immich` |
-| `nextcloud` (AIO master) | `~/nextcloud` |
-| `n8n` | `~/n8n` |
+| `immich` | `~/homelab/immich` |
+| `nextcloud` (AIO master) | `~/homelab/nextcloud` |
+| `n8n` | `~/homelab/n8n` |
 | `obsidian-livesync` | `/mnt/storage/obsidian-livesync` |
 | `vaultwarden` | `/mnt/storage/vaultwarden` |
 | Custom scripts | `/usr/local/bin/homelab-backup.sh`, `/usr/local/bin/thermal-watchdog.sh` |
@@ -91,9 +91,9 @@ Unattended-upgrades handles Ubuntu's own pockets and, since 2026-11-03, the Dock
 |---|---|
 | NPM, Arcane, Home Assistant, Vaultwarden, CouchDB, Navidrome, slskd | Pinned to a version tag. The [weekly image update check](services.md#image-update-check) posts new releases to Discord. Read the release notes, change the tag in the Compose file, `docker compose pull <service> && docker compose up -d <service>`. Recreate NPM on its own, not together with other containers on `proxy` (see below) |
 | LiveSync CLI | Pinned to a version tag. Back up `cli-db/` and `vault/`, change the tag in `/mnt/storage/obsidian-livesync/docker-compose.yml`, `docker compose up -d livesync-cli`, and check the log reaches "LiveSync active" |
-| Immich | Read the release notes for breaking changes, then `cd ~/immich && docker compose pull && docker compose up -d` |
+| Immich | Read the release notes for breaking changes, then `cd ~/homelab/immich && docker compose pull && docker compose up -d` |
 | Nextcloud | AIO interface, "Update containers". Take a backup first |
-| n8n | `cd ~/n8n && docker compose pull && docker compose up -d` |
+| n8n | `cd ~/homelab/n8n && docker compose pull && docker compose up -d` |
 | IT-Tools, SnapOtter | Pinned to a version tag in `~/homelab/utilities/docker-compose.yml`. Change the tag, then `docker compose pull && docker compose up -d`. The update check covers SnapOtter. IT-Tools's date-style tag is not recognised, but its upstream has not published since 2024 |
 | UniFi OS Server | Automatic through `uosserver-updater.service` |
 

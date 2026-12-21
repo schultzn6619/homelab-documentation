@@ -148,7 +148,7 @@ Every other published port is bound to the LAN address. Docker-published ports b
 
 **Impact.** Nextcloud updates, AIO backups, and container start and stop cannot be driven from a browser without a workaround.
 
-**Fix.** Change the mapping to `"192.168.1.10:8091:8080"` and run `docker compose up -d` in `~/nextcloud`. The interface is then at `https://192.168.1.10:8091` with a self-signed certificate. Reach it by address and port, as AIO expects, rather than through the reverse proxy.
+**Fix.** Change the mapping to `"192.168.1.10:8091:8080"` and run `docker compose up -d` in `~/homelab/nextcloud`. The interface is then at `https://192.168.1.10:8091` with a self-signed certificate. Reach it by address and port, as AIO expects, rather than through the reverse proxy.
 
 ## 9. Credentials written inline
 
