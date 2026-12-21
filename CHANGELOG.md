@@ -6,6 +6,28 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Updated Arcane to v3.4.2
+
+**Problem.** This week's update check reported Arcane v3.3.1 → v3.4.2. v3.4.0 adds metrics history, threshold alerts, Compose revision history, automatic image patch refresh and deploy, and more notification events. It also hardens API keys, WebSocket origins, webhooks and project file access.
+
+**Changed.**
+
+- Read the release notes for v3.3.2 to v3.4.2. They list no breaking changes. API keys are now bound to their own environment; the key used here belongs to the local environment.
+- Saved the settings through the API, stopped Arcane, and backed up the `homelab-core_arcane_data` volume and `arcane.env` to `/mnt/storage/backups/pre-update-2026-12-21/` (root, mode 600).
+- Changed the tag in [the homelab-core Compose file](compose/homelab-core/docker-compose.yml) and recreated the container. Arcane migrated its SQLite database from version 130 to 146.
+- Updated the version in [services](docs/services.md).
+
+**Verified.**
+
+- Arcane logs version 3.4.2, and its first image check finished with "31 checked, 0 errors". The UI answers 200 through NPM. The API key still works for settings and patch records.
+- All 121 settings that existed before are unchanged, including the auto-update exclusions, the nightly vulnerability scan, the update gate and the prune schedule. The release adds 25 settings with default values. Automatic image patching is off (`imageAutoPatchRefresh`, `imageAutoPatchDeploy` and `imageAutoPatchApproval` are `false`), and metric alerts are off.
+- The Discord notification provider is still enabled with its five events.
+
+**Still open.**
+
+- Arcane now logs a warning that it can't watch `/mnt/storage/vaultwarden/data`. That directory is root-only (mode 700) on purpose, so the warning is expected.
+- The new notifications (OOM kills, crashes, failing health checks) and metric alerts are not turned on.
+
 ### Updated n8n to 3.6.8 and the LiveSync CLI to 1.0.57
 
 **Problem.** This week's update check reported n8n 3.5.6 → 3.6.8 and `livesync-cli` 1.0.54 → 1.0.57. Neither image is patched in Arcane: n8n uses a hardened base that Copa cannot patch, and `livesync-cli` runs the upstream image.
@@ -67,7 +89,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Still open.**
 
-- n8n 3.6.8, Arcane v3.4.2, livesync-cli 1.0.57-cli and Immich v4.0.0 (major) are not applied.
+- Immich v4.0.0 (major) is not applied.
 - The previous images (`couchdb:3.5.3-patched`, `home-assistant:2026.12.2-patched`) are kept for rollback until the next update round.
 
 ### Fixed the weekly image update check timing out on Immich's tags
