@@ -7,6 +7,7 @@ services:
     pull_policy: never
     volumes:
       - ${UPLOAD_LOCATION}:/data
+      - ./cache:/cache   # ephemeral data Immich can download again (first use: reverse geocoding); on the NVMe
       - /etc/localtime:/etc/localtime:ro
     env_file:
       - .env
@@ -23,6 +24,8 @@ services:
     container_name: immich_machine_learning
     image: ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}-patched   # Arcane/Copa OS-package patch of ghcr.io/immich-app/immich-machine-learning:${IMMICH_VERSION:-release}
     pull_policy: never
+    environment:
+      MACHINE_LEARNING_MODEL_REVISION: v2   # newer model exports; v4's default, set explicitly as upstream's compose did
     volumes:
       - model-cache:/cache
     env_file:
@@ -37,7 +40,7 @@ services:
     container_name: immich_redis
     environment:
       TZ: America/New_York
-    image: valkey/valkey:9-patched   # Arcane/Copa OS-package patch of valkey/valkey:9@sha256:418652cf… (upstream v3.4.2 pin)
+    image: valkey/valkey:9-patched   # Arcane/Copa OS-package patch of valkey/valkey:9@sha256:3add1a33… (upstream v4.0.0 pin)
     pull_policy: never
     healthcheck:
       test: redis-cli ping | grep -q PONG || exit 1

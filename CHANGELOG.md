@@ -6,6 +6,31 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Upgraded Immich to v4.0.0
+
+**Problem.** The server ran Immich v3.4.2. v3.4.3 fixed a critical remote-code-execution bug through exiftool that an upload can trigger, and v4.0.0, which includes that fix, was out.
+
+**Changed.**
+
+- Read the v4.0.0 release notes and [migration guide](https://immich.app/blog/v4-migration). Postgres 19 is optional in v4: VectorChord 0.4.3 meets the new 0.4 minimum, so the database stays on Postgres 14 for now. The iPhone app is on v4, and v4 servers only support v3 and v4 apps.
+- Backed up the database to `/mnt/storage/backups/pre-update-2026-12-21/`: a `pg_dump` (`immich-v3.4.2-db.sql`, ends with "dump complete") and, with the stack stopped, the Postgres data folder (`immich-v3.4.2-postgres-dir.tgz`). Also kept `docker-compose.yml.bak-2026-12-21-v3.4.2` and `.env.bak-2026-12-21-v3.4.2` beside the stack.
+- Pulled `immich-server:v4.0.0`, `immich-machine-learning:v4.0.0` and upstream's new Valkey pin `valkey/valkey:9@sha256:3add1a33…` (9.1.2 → 9.1.3), and patched each in Arcane (report mode) as `v4.0.0-patched` and `valkey:9-patched`. The previous patched Valkey image is kept as `valkey:9-patched-pre-v4` for rollback.
+- [Compose file](compose/immich/docker-compose.yml): set `IMMICH_VERSION=v4.0.0`, set `MACHINE_LEARNING_MODEL_REVISION: v2` explicitly (v4's new default, and already in upstream's v3 Compose file), and mounted `./cache` (NVMe) at `/cache` in the server, as the migration guide recommends.
+- Updated [services](docs/services.md), including the upgrade procedure for the patched images and the stale Immich version in the overview table.
+
+**Verified.**
+
+- Patched images: the server went from 124 fixable vulnerabilities to 103 and ML from 128 to 38. Valkey went from 79 to 0. What remains is in language packages, which Copa cannot patch. Each `sh.copa.patch.origin.digest` label matches the upstream amd64 manifest.
+- 14 database migrations ran, including `KeepClipModelForExistingInstances`, which keeps the existing search model. All four containers are healthy. Through NPM the web UI answers 200 and `/api/server/version` reports 4.0.0. The new security headers (CSP, `X-Frame-Options`) are sent.
+- 5,055 assets and 3,969 smart-search embeddings, the same as in the pre-upgrade dump. The ML service downloaded the v2 export of `ViT-B-32__openai` and returned a 512-dimension text embedding.
+- Stopping the stack on purpose sent no Arcane crash alerts.
+
+**Still open.**
+
+- At startup the API and job processes both try to register the built-in plugin, so one logs a duplicate-key error on `plugin_name_uq`. The plugin then loads normally.
+- Both NPM and Immich now send `Strict-Transport-Security`, with different max-ages. This is harmless.
+- Postgres 19 is a separate step, with its own backup, before Immich v5.
+
 ### Deleted the images replaced by today's updates
 
 **Changed.**
@@ -120,7 +145,6 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Still open.**
 
-- Immich v4.0.0 (major) is not applied.
 - The previous images (`couchdb:3.5.3-patched`, `home-assistant:2026.12.2-patched`) are kept for rollback until the next update round.
 
 ### Fixed the weekly image update check timing out on Immich's tags

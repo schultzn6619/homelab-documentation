@@ -8,7 +8,7 @@ Per-service reference. Versions are what was running on 2026-10-13. Hostnames ar
 |---|---|---|---|---|---|
 | Nginx Proxy Manager | 2.17.1 (pinned) | Compose | `homelab-core` (`~/homelab/homelab-core`) | volumes `npm_data`, `npm_letsencrypt` | unless-stopped |
 | Arcane | 3.4.2 (pinned) | Compose | `homelab-core` | volume `arcane_data` | unless-stopped |
-| Immich | 3.1.0 (pinned) | Compose | `immich` (`~/homelab/immich`) | `/mnt/storage/immich` | always |
+| Immich | 4.0.0 (pinned) | Compose | `immich` (`~/homelab/immich`) | `/mnt/storage/immich` | always |
 | Nextcloud AIO | Nextcloud 35.0.3 | Compose + AIO | `nextcloud` (`~/homelab/nextcloud`) | `/mnt/storage/nextcloud`, AIO volumes | always |
 | Vaultwarden | 1.38.0 (pinned) | Compose | `vaultwarden` (`/mnt/storage/vaultwarden`) | `/mnt/storage/vaultwarden/data` | unless-stopped |
 | Obsidian LiveSync (CouchDB + CLI) | CouchDB 3.5.4, LiveSync CLI 1.0.57 (both pinned) | Compose | `obsidian-livesync` (`/mnt/storage/obsidian-livesync`) | `/mnt/storage/obsidian-livesync` | unless-stopped |
@@ -51,15 +51,16 @@ Photo and video library with face and object search.
 
 | Container | Image | Role |
 |---|---|---|
-| `immich_server` | `ghcr.io/immich-app/immich-server:v3.4.2` | API, web UI, background jobs (port 2283) |
-| `immich_machine_learning` | `ghcr.io/immich-app/immich-machine-learning:v3.4.2` | CPU inference; model cache in volume `immich_model-cache` |
+| `immich_server` | `ghcr.io/immich-app/immich-server:v4.0.0` | API, web UI, background jobs (port 2283). `./cache` is mounted at `/cache` for data Immich can download again |
+| `immich_machine_learning` | `ghcr.io/immich-app/immich-machine-learning:v4.0.0` | CPU inference with the `v2` model exports (`MACHINE_LEARNING_MODEL_REVISION`); model cache in volume `immich_model-cache` |
 | `immich_postgres` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` (digest-pinned) | Database with vector extensions |
 | `immich_redis` | `valkey/valkey:9` (digest-pinned) | Job queue |
 
 - Library at `/mnt/storage/immich/library` (17 GB), database at `/mnt/storage/immich/postgres`. The database is tuned for spinning disk (`DB_STORAGE_TYPE: HDD`).
 - Inference runs on the CPU; the installed GPU is not usable for it. This workload is what the thermal watchdog guards.
 - All four containers are on the `proxy` network.
-- Pinned with `IMMICH_VERSION=v3.4.2` in `.env`. Upgrades are manual: read the release notes, change `IMMICH_VERSION`, then `docker compose pull && docker compose up -d`. The weekly update check reports new releases.
+- Pinned with `IMMICH_VERSION=v4.0.0` in `.env`. The server, ML, Valkey and Postgres images are Arcane-patched local tags (`-patched`, `pull_policy: never`), so upgrades are manual: read the release notes, pull the new images (Valkey and Postgres by upstream's digest), patch each in Arcane, change `IMMICH_VERSION`, then `docker compose up -d`. Back up the database first, because migrations are one-way.
+- Postgres is still 14. Immich v4 supports it, but plans to deprecate versions below 18 in v5. Upstream's migrator image is `ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade`. The weekly update check reports new releases.
 
 ## Nextcloud AIO
 
