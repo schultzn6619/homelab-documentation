@@ -6,6 +6,16 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Deleted the November and 2026-12-12 pre-update backups
+
+**Changed.**
+
+- Deleted every remaining copy in `/mnt/storage/backups` (about 585 MB). These were Immich database dumps and copies from 2025-11-25, copies taken before the LiveSync 1.0.52, n8n 2.49.6 and Nextcloud AIO updates, the pre-patch Vaultwarden data, and the `pre-update-2026-12-12` folder. The folder is now empty.
+
+**Still open.**
+
+- The only backups left are the restic snapshots. With `--keep-last 3` ([finding 2](docs/findings.md)), the repository goes back only to 2026-12-20. The pre-update snapshots from 2026-12-21 00:00 will be pruned by the run on 2026-12-23. After that, today's updates can no longer be rolled back from a backup.
+
 ### Deleted today's pre-update backups
 
 **Changed.**
@@ -18,7 +28,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Still open.**
 
-- Rolling back any of today's updates now restores from restic. The `homelab-daily`, `homelab-music` and `homelab-immich` snapshots from 2026-12-21 00:00 were taken before the updates.
+- Rolling back any of today's updates now restores from restic. The `homelab-daily`, `homelab-music` and `homelab-immich` snapshots from 2026-12-21 00:00 were taken before the updates, and `--keep-last 3` prunes them on 2026-12-23.
 - Also deleted the `.bak-2026-12-21-*` copies of the Immich Compose and `.env` files, and the six `.bak-2026-11-25*` copies left from the first Arcane patch round.
 
 ### Deleted the Immich rollback copies
