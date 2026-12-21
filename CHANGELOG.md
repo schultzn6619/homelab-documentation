@@ -6,6 +6,21 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Deleted the Immich rollback copies
+
+**Changed.**
+
+- Deleted the old PostgreSQL 14 cluster, `/mnt/storage/immich/postgres/14.bak` (401 MB), after checking that Postgres runs from `data/19`.
+- Deleted the rollback images `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0-patched`, `ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade`, `valkey/valkey:9-patched-pre-v4`, `immich-server:v3.4.2-patched` and `immich-machine-learning:v3.4.2-patched`. No container used them.
+
+**Verified.**
+
+- All four Immich containers stayed healthy, and the API through NPM still reports 4.0.0.
+
+**Still open.**
+
+- A rollback now restores from `/mnt/storage/backups/pre-update-2026-12-21/` (the `pg_dump` files and Postgres folder tarballs) and needs the old images pulled and patched again.
+
 ### Upgraded Immich's PostgreSQL from 14 to 19
 
 **Problem.** Immich's database ran PostgreSQL 14, which is end-of-life upstream. Immich v4 supports it, but plans to deprecate versions below 18 in v5, and v4 ships a migrator image for the upgrade.
