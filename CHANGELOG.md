@@ -6,6 +6,28 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Updated CouchDB to 3.5.4 and Home Assistant to 2026.12.3
+
+**Problem.** This week's [update check](docs/services.md#image-update-check) reported patch releases for two of the Arcane-patched images: CouchDB 3.5.3 → 3.5.4 and Home Assistant 2026.12.2 → 2026.12.3.
+
+**Changed.**
+
+- Backed up `couchdb-data/`, `couchdb-etc/` and the Home Assistant `config/` to `/mnt/storage/backups/pre-update-2026-12-21/` (root, mode 600).
+- **Home Assistant:** pulled `2026.12.3`, patched it in Arcane (Copa, report mode) as `2026.12.3-patched`, and switched [its Compose file](compose/homeassistant/docker-compose.yml) to it.
+- **CouchDB:** upstream `couchdb:3.5.4` has no fixable vulnerabilities, and Arcane's patch refused it ("no OS package updates available for this image"). It runs the upstream image, like `livesync-cli`. The Java (jackson) CVEs left in 3.5.3 are fixed in 3.5.4. [Its Compose file](compose/obsidian-livesync/docker-compose.yml) now uses `couchdb:3.5.4` without `pull_policy: never`.
+- Added `couchdb` to Arcane's `autoUpdateExcludedContainers`. The local `-patched` tag used to keep Arcane's 05:00 auto-update away from it, and the upstream tag no longer does, so updates stay manual.
+- Updated the versions in [services](docs/services.md), including the LiveSync CLI version (1.0.54), which was out of date.
+
+**Verified.**
+
+- Arcane's Trivy scans: upstream HA 2026.12.3 has 1,343 fixable vulnerabilities (1,271 in OS packages, 13 critical). The patched image has 72, all in Python packages, which Copa cannot patch. Its `sh.copa.patch.origin.digest` label matches the amd64 manifest of `homeassistant/home-assistant:2026.12.3`. Upstream CouchDB 3.5.4 has 0; the 3.5.3-patched image it replaces had 30.
+- Both containers are healthy. CouchDB answers version 3.5.4 and still holds the `obsidiannotes` database. `livesync-cli` stayed healthy and keeps replicating against it. HA reports 2026.12.3 and logged no errors after starting.
+
+**Still open.**
+
+- Vaultwarden 1.38.0 (minor release, needs a backup check first), n8n 3.6.8, Arcane v3.4.2, livesync-cli 1.0.57-cli and Immich v4.0.0 (major) are not applied.
+- The previous images (`couchdb:3.5.3-patched`, `home-assistant:2026.12.2-patched`) are kept for rollback until the next update round.
+
 ### Fixed the weekly image update check timing out on Immich's tags
 
 **Problem.** `image-update-check.service` failed on 2026-12-21 with `Result: timeout`, killed at its 10-minute limit, so no update report was posted. Its run time had been growing each week: 2 minutes on 2026-12-07, 3 minutes on 2026-12-14. Almost all of it went to listing the tags of `ghcr.io/immich-app/immich-machine-learning`, which has about 245,000 tags (one per commit and variant): 245 requests of 1,000 tags each, plus 36 for `immich-server`. That many requests made GHCR answer `429 Too Many Requests`, and each 429 cost a 30 s back-off. A traced dry run took 400 to 520 s, with 8 back-offs.
