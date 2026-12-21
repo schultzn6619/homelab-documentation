@@ -53,14 +53,14 @@ Photo and video library with face and object search.
 |---|---|---|
 | `immich_server` | `ghcr.io/immich-app/immich-server:v4.0.0` | API, web UI, background jobs (port 2283). `./cache` is mounted at `/cache` for data Immich can download again |
 | `immich_machine_learning` | `ghcr.io/immich-app/immich-machine-learning:v4.0.0` | CPU inference with the `v2` model exports (`MACHINE_LEARNING_MODEL_REVISION`); model cache in volume `immich_model-cache` |
-| `immich_postgres` | `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0` (digest-pinned) | Database with vector extensions |
+| `immich_postgres` | `ghcr.io/immich-app/postgres:19-vectorchord1.5.0` (digest-pinned) | PostgreSQL 19 with VectorChord 1.5.0 and pgvector |
 | `immich_redis` | `valkey/valkey:9` (digest-pinned) | Job queue |
 
 - Library at `/mnt/storage/immich/library` (17 GB), database at `/mnt/storage/immich/postgres`. The database is tuned for spinning disk (`DB_STORAGE_TYPE: HDD`).
 - Inference runs on the CPU; the installed GPU is not usable for it. This workload is what the thermal watchdog guards.
 - All four containers are on the `proxy` network.
 - Pinned with `IMMICH_VERSION=v4.0.0` in `.env`. The server, ML, Valkey and Postgres images are Arcane-patched local tags (`-patched`, `pull_policy: never`), so upgrades are manual: read the release notes, pull the new images (Valkey and Postgres by upstream's digest), patch each in Arcane, change `IMMICH_VERSION`, then `docker compose up -d`. Back up the database first, because migrations are one-way.
-- Postgres is still 14. Immich v4 supports it, but plans to deprecate versions below 18 in v5. Upstream's migrator image is `ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade`. The weekly update check reports new releases.
+- The cluster lives in `/mnt/storage/immich/postgres/19`, because the volume is still mounted at the pre-18 path `/var/lib/postgresql/data` and the image keeps a newer cluster in a `<major>` subfolder there. It was upgraded from PostgreSQL 14 on 2026-12-21 with upstream's one-off `19-vectorchord1.5.0-upgrade` image (`pg_upgrade` in copy mode). The old cluster is in `14.bak` beside it. The weekly update check reports new releases.
 
 ## Nextcloud AIO
 

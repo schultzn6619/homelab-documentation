@@ -50,7 +50,7 @@ services:
 
   database:
     container_name: immich_postgres
-    image: ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0-patched   # Arcane/Copa OS-package patch of ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0@sha256:bcf63357… (upstream v3.4.2 pin)
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0-patched   # Arcane/Copa OS-package patch of ghcr.io/immich-app/postgres:19-vectorchord1.5.0@sha256:a1c18549… (upstream v4.0.0 pin); upgraded from 14 on 2026-12-21, old cluster in data/14.bak
     pull_policy: never
     environment:
       POSTGRES_PASSWORD: ${DB_PASSWORD}

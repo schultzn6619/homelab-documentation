@@ -6,6 +6,29 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Upgraded Immich's PostgreSQL from 14 to 19
+
+**Problem.** Immich's database ran PostgreSQL 14, which is end-of-life upstream. Immich v4 supports it, but plans to deprecate versions below 18 in v5, and v4 ships a migrator image for the upgrade.
+
+**Changed.**
+
+- Read the migrator's scripts (`immich-docker-entrypoint.sh`, `major-upgrade.sh`) before running it. With the volume still mounted at `/var/lib/postgresql/data`, it creates the new cluster in `data/19`. It removes the `vchord` extension, and with it `clip_index` and `face_index`, from the old cluster, runs `pg_upgrade` in copy mode, and moves the old cluster into `data/14.bak`. The embeddings are kept, because they use pgvector types.
+- With Immich running, took a fresh `pg_dump` (`immich-v4.0.0-pg14-db.sql`, ends with "dump complete"). Then, with the stack stopped, copied the Postgres folder (`immich-v4.0.0-pg14-postgres-dir.tgz`), both to `/mnt/storage/backups/pre-update-2026-12-21/`. Kept `docker-compose.yml.bak-2026-12-21-pg14` beside the stack.
+- Ran the database once on `ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade`. The upgrade took about 15 seconds.
+- Patched upstream's v4.0.0 pin `ghcr.io/immich-app/postgres:19-vectorchord1.5.0` in Arcane as `19-vectorchord1.5.0-patched`, switched [the Compose file](compose/immich/docker-compose.yml) to it, and started the stack. The volume mount is unchanged.
+- Updated [services](docs/services.md).
+
+**Verified.**
+
+- Patched image: from 132 fixable vulnerabilities to 66, all in language packages. One is critical: CVE-2025-68121 in the Go standard library built into `gosu`, a crypto/tls flaw that does not apply, since `gosu` makes no TLS connections. The `sh.copa.patch.origin.digest` label matches the upstream amd64 manifest.
+- The server reports PostgreSQL 19.0, `vchord` 1.5.0 and `vector` 0.8.1. At startup Immich recreated the VectorChord extension and rebuilt `clip_index` and `face_index`.
+- Same counts before and after: 5,055 assets, 3,969 smart-search embeddings, 1,775 face embeddings, 77 people, 2 albums. A similarity query uses `Index Scan using clip_index`.
+- All four containers are healthy. Through NPM the web UI answers 200 and the API reports 4.0.0.
+
+**Still open.**
+
+- The old cluster in `/mnt/storage/immich/postgres/14.bak` (401 MB) and the `14-vectorchord0.4.3-pgvectors0.2.0-patched` image are kept for rollback. Rolling back means deleting `19/`, moving the contents of `14.bak` back, switching to the old image, and recreating the `vchord` extension and indexes. Restoring the folder tarball is simpler.
+
 ### Upgraded Immich to v4.0.0
 
 **Problem.** The server ran Immich v3.4.2. v3.4.3 fixed a critical remote-code-execution bug through exiftool that an upload can trigger, and v4.0.0, which includes that fix, was out.
@@ -29,7 +52,6 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 - At startup the API and job processes both try to register the built-in plugin, so one logs a duplicate-key error on `plugin_name_uq`. The plugin then loads normally.
 - Both NPM and Immich now send `Strict-Transport-Security`, with different max-ages. This is harmless.
-- Postgres 19 is a separate step, with its own backup, before Immich v5.
 
 ### Deleted the images replaced by today's updates
 
