@@ -12,6 +12,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 - Deleted the old PostgreSQL 14 cluster, `/mnt/storage/immich/postgres/14.bak` (401 MB), after checking that Postgres runs from `data/19`.
 - Deleted the rollback images `ghcr.io/immich-app/postgres:14-vectorchord0.4.3-pgvectors0.2.0-patched`, `ghcr.io/immich-app/postgres:19-vectorchord1.5.0-upgrade`, `valkey/valkey:9-patched-pre-v4`, `immich-server:v3.4.2-patched` and `immich-machine-learning:v3.4.2-patched`. No container used them.
+- Deleted the unpatched upstream images pulled only as bases for the Arcane patches: `immich-server:v4.0.0`, `immich-machine-learning:v4.0.0`, `valkey/valkey@sha256:3add1a33…` and `postgres:19-vectorchord1.5.0`. Only the `-patched` images remain.
 
 **Verified.**
 
