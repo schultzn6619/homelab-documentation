@@ -10,7 +10,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 **Changed.**
 
-- Deleted `couchdb:3.5.3-patched`, `homeassistant/home-assistant:2026.12.2-patched`, `vaultwarden/server:1.37.5-patched`, `n8nio/n8n:3.5.6`, `ghcr.io/vrtmrz/livesync-cli:1.0.54-cli` and `getarcaneapp/manager:v3.3.1`. No container used them. This frees about 2 GB on `/`: most of their layers are shared with the new images.
+- Deleted `couchdb:3.5.3-patched`, `homeassistant/home-assistant:2026.12.2-patched`, `vaultwarden/server:1.37.5-patched`, `n8nio/n8n:3.5.6`, `ghcr.io/vrtmrz/livesync-cli:1.0.54-cli` and `getarcaneapp/manager:v3.3.1`. No container used them. Also deleted the unpatched `homeassistant/home-assistant:2026.12.3`, which was pulled only as the base for the Arcane patch, as was done for the other originals on 2026-11-25. This frees about 2 GB on `/`: most of their layers are shared with the new images.
 
 **Verified.**
 
