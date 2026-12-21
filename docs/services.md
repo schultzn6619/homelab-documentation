@@ -146,6 +146,8 @@ Self-hosted replacement for Spotify. Navidrome is the player (Subsonic API; iPho
 
 The week is named by its Monday, so a rerun in the same week only tops up to 25 songs. State (what was fetched, kept, removed, not found) is in `/mnt/storage/music/discover-state/state.json`. Logs: `journalctl -u discover-weekly`. Options: `--dry-run`, `--count N`, `--no-cleanup`.
 
+GET requests to ListenBrainz and slskd are retried up to 3 times (after 30, 60 and 120 s) on dropped connections, timeouts, 5xx or 429 responses and unreadable JSON. Other HTTP errors are raised at once, and POSTs are never retried, so a search or download is never queued twice.
+
 - Pinned to a version tag and updated by hand (see [update policy](#update-policy)).
 
 ### Leaks organiser

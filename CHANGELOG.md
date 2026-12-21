@@ -6,6 +6,25 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-20
 
+### Retry transient ListenBrainz failures in Discover Weekly
+
+**Problem.** `discover-weekly.service` failed on 2026-11-30 and 2026-12-14 and worked on 2026-12-07, so those weeks got no playlist. Both failures were one-off problems on ListenBrainz's side: a TLS connection dropped mid-handshake (`SSLEOFError`), then a reply that was not JSON (`JSONDecodeError`). The script stopped at the first failed request. A separate stale failure was also listed: `notify-failure@heartbeat.service` had failed on 2026-12-03, during the same DNS outage that failed the heartbeat it was reporting. The heartbeat has run cleanly since.
+
+**Changed.**
+
+- `http_json` in [`discover-weekly.py`](scripts/discover-weekly.py) retries GET requests up to 3 times, after 30, 60 and 120 s, on network errors, timeouts, 5xx/429 responses and non-JSON bodies. Other HTTP errors (the callers handle slskd 404s themselves) are raised at once. POSTs are never retried, so slskd never gets a search or download twice.
+- Cleared the failed state of both units with `systemctl reset-failed`.
+
+**Verified.**
+
+- Against a local test server: a non-JSON reply then a 502 is retried until it succeeds, a 404 is raised with no retry, a server that stays at 503 is tried 4 times, a POST is tried once, and a refused connection gives up after 3 retries.
+- A live `--dry-run --count 3` with the service's settings read the Weekly Exploration playlist and the recommendations from ListenBrainz and found sources for all 3 songs in slskd. Exit code 0.
+- `systemctl --failed` lists no units.
+
+**Still open.**
+
+- The week of 2026-12-14 has no Discover Weekly songs. The next scheduled run, on 2026-12-21, starts a new week.
+
 ### Added the Immich photo library to the nightly backup (finding 2)
 
 **Problem.** Only Immich's database was backed up. The photo and video library, the only irreplaceable bulk data on the server, was in no backup at all. The cache SSD fault earlier the same day showed how exposed it was.

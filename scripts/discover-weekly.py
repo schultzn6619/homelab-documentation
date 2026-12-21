@@ -87,10 +87,29 @@ def http_json(url, method="GET", body=None, headers=None, timeout=30):
     if body is not None:
         data = json.dumps(body).encode()
         h["Content-Type"] = "application/json"
-    req = urllib.request.Request(url, data=data, method=method, headers=h)
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        raw = r.read()
-        return json.loads(raw) if raw.strip() else None
+    # Retry GETs on transient failures (dropped TLS connections, timeouts, 5xx/429,
+    # a truncated or non-JSON body); ListenBrainz has failed this way on whole runs.
+    # Other HTTP errors are raised at once, because callers handle e.g. 404 themselves.
+    # Non-GET requests are never retried, so nothing is queued twice in slskd.
+    attempts = 4 if method == "GET" else 1
+    for i in range(attempts):
+        req = urllib.request.Request(url, data=data, method=method, headers=h)
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as r:
+                raw = r.read()
+            return json.loads(raw) if raw.strip() else None
+        except urllib.error.HTTPError as e:
+            if (e.code < 500 and e.code != 429) or i == attempts - 1:
+                raise
+            err = e
+        except (OSError, json.JSONDecodeError) as e:  # URLError, ssl errors, timeouts
+            if i == attempts - 1:
+                raise
+            err = e
+        wait = 30 * 2 ** i
+        print(f"http_json: {url.split('?')[0]}: {err}; retry {i + 1}/{attempts - 1} in {wait}s",
+              file=sys.stderr)
+        time.sleep(wait)
 
 
 def load_state():
