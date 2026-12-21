@@ -6,6 +6,23 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-21
 
+### Turned on Arcane's out-of-memory, crash and health-check alerts
+
+**Problem.** Arcane v3.4.0 added Discord notifications for containers killed for running out of memory, containers that die, and failing health checks. They are off by default.
+
+**Changed.**
+
+- Turned on the `container_oom`, `container_died` and `container_unhealthy` events of Arcane's Discord provider. The provider config was saved through the API with the token re-read from `/etc/discord-notify.env`, because the API returns it blank. The five existing events stay on.
+- Added Arcane to the [alerts table](docs/services.md#alerts).
+
+**Verified.**
+
+- Ran three throwaway containers: one exiting with code 1, one OOM-killed at a 16 MB memory limit, and one whose health check always fails. Arcane recorded `container.die`, `container.oom` and `container.unhealthy` events and logged a successful Discord send for each, plus one for auto-heal restarting the unhealthy container. The test containers and the `alpine` image were removed afterwards.
+
+**Still open.**
+
+- Arcane's alerts overlap with `homelab-health-check.py` for unhealthy and restart-looping containers, so one problem can be reported twice: by Arcane immediately and by the health check within 5 minutes.
+
 ### Updated Arcane to v3.4.2
 
 **Problem.** This week's update check reported Arcane v3.3.1 → v3.4.2. v3.4.0 adds metrics history, threshold alerts, Compose revision history, automatic image patch refresh and deploy, and more notification events. It also hardens API keys, WebSocket origins, webhooks and project file access.
@@ -26,7 +43,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 **Still open.**
 
 - Arcane now logs a warning that it can't watch `/mnt/storage/vaultwarden/data`. That directory is root-only (mode 700) on purpose, so the warning is expected.
-- The new notifications (OOM kills, crashes, failing health checks) and metric alerts are not turned on.
+- Metric alerts are not turned on.
 
 ### Updated n8n to 3.6.8 and the LiveSync CLI to 1.0.57
 
