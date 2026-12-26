@@ -6,6 +6,18 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-26
 
+### Fixed the thermal watchdog throttling every Python process (finding 15)
+
+**Problem.** At 80 °C the watchdog ran `cpulimit` on every Python process on the host, including fail2ban and Home Assistant, instead of only Immich's machine learning.
+
+**Changed.**
+
+- [`thermal-watchdog.sh`](scripts/thermal-watchdog.sh) now limits the `immich_machine_learning` container to 3 CPUs with `docker update`, and restores all 12 below 75 °C. It clears a leftover limit when it starts, ignores unreadable sensor values, and logs to the journal. The temperature thresholds and the pause at 85 °C are unchanged.
+
+**Verified.**
+
+- Run against simulated temperatures with a stub `docker`: it throttled at 81 °C, cleared at 74 °C, paused at 86 °C and resumed at 64 °C. It has not been tested at real high temperatures.
+
 ### Updated the OS packages and six applications
 
 **Changed.**

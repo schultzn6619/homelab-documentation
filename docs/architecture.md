@@ -72,7 +72,7 @@ Application data sits on a 4 TB HDD with a 112 GB SATA SSD as cache. Until 2026-
 
 ### Thermal watchdog
 
-Immich's machine-learning jobs can pin all 12 threads for long periods. `thermal-watchdog.service` polls the CPU temperature every 5 seconds and reacts in two tiers: at 80 °C it applies `cpulimit` to Python processes; at 85 °C it pauses the Immich server and ML containers until the CPU cools to 65 °C. See [`scripts/thermal-watchdog.sh`](../scripts/thermal-watchdog.sh).
+Immich's machine-learning jobs can pin all 12 threads for long periods. `thermal-watchdog.service` polls the CPU temperature every 5 seconds and reacts in two tiers: at 80 °C it limits the machine-learning container to 3 CPUs; at 85 °C it pauses the Immich server and ML containers until the CPU cools to 65 °C. See [`scripts/thermal-watchdog.sh`](../scripts/thermal-watchdog.sh).
 
 ### Opt-in automatic updates
 

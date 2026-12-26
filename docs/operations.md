@@ -170,7 +170,7 @@ docker exec npm openssl x509 -in /etc/letsencrypt/live/npm-1/cert.pem -noout -en
 | Hostnames resolve but connections stall | Client preferring an IPv6 answer. See [finding 7](findings.md#7-stale-aaaa-record-in-public-dns) |
 | `address already in use` when starting a container | Another container holds a static address on `proxy`. `docker network inspect proxy` |
 | Containers fail at boot with DNS errors | `systemctl status wait-for-internet`; uplink may have taken longer than 120 s. Docker starts anyway after the wait, and most containers retry once DNS works |
-| Immich unresponsive under load | `tail /var/log/thermal-watchdog.log`; containers may be paused. `docker unpause immich_server immich_machine_learning` once cool |
+| Immich unresponsive under load | `journalctl -u thermal-watchdog`; containers may be paused. `docker unpause immich_server immich_machine_learning` once cool |
 | Slow or erroring storage | `dmesg | grep -iE 'bcache|ext4|ata'`, bcache `state`, `sudo smartctl -a /dev/sdb` |
 | UniFi devices show offline | `systemctl status uosserver`; port 8080 reachable from the device's network; device inform URL is `http://192.168.1.10:8080/inform` |
 | Remote throughput poor | `tailscale netcheck`; `tailscale status` shows whether the path is direct or relayed |

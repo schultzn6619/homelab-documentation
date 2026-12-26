@@ -127,7 +127,7 @@ The jail is active with no bans and one failed attempt on record, which is expec
 | System and services | journald, plus rsyslog files under `/var/log` |
 | Performance history | `sysstat` (`sar`), 10-minute samples |
 | Disk health | `smartd` to the journal |
-| Thermal events | `/var/log/thermal-watchdog.log` |
+| Thermal events | `journalctl -u thermal-watchdog` |
 | Container logs | `docker logs`. json-file driver capped at 3 × 10 MB per container by [`daemon.json`](../system/docker-daemon.json) |
 
 There is no alerting. Nothing notifies anyone when a unit fails, a disk reports errors, or a backup does not run. See [finding 3](findings.md#3-nothing-alerts-on-failure).

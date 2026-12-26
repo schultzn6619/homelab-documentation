@@ -7,7 +7,7 @@ Results of a full review of the live host on **2026-10-13**, roughly ordered by 
 | 1 | [Nightly backups have been failing since 2026-09-22](#1-nightly-backups-have-been-failing-since-2026-09-22) | High | **Fixed 2026-10-13** |
 | 2 | [Backups do not protect against losing the machine](#2-backups-do-not-protect-against-losing-the-machine) | High | Partly fixed 2026-12-20 |
 | 3 | [Nothing alerts on failure](#3-nothing-alerts-on-failure) | High | **Fixed 2026-11-03** |
-| 4 | [Reboot pending for a kernel update](#4-reboot-pending-for-a-kernel-update) | Medium | Open |
+| 4 | [Reboot pending for a kernel update](#4-reboot-pending-for-a-kernel-update) | Medium | **Fixed 2026-11-03** |
 | 5 | [`homelab-core` Compose file has drifted from what is deployed](#5-homelab-core-compose-file-has-drifted-from-what-is-deployed) | Medium | Partly fixed 2026-11-04 |
 | 6 | [Three containers publish ports on every interface](#6-three-containers-publish-ports-on-every-interface) | Medium | **Fixed 2026-11-03** |
 | 7 | [Stale AAAA record in public DNS](#7-stale-aaaa-record-in-public-dns) | Medium | **Fixed 2026-11-25** |
@@ -18,7 +18,7 @@ Results of a full review of the live host on **2026-10-13**, roughly ordered by 
 | 12 | [Two units fail at every boot](#12-two-units-fail-at-every-boot) | Low | **Fixed 2026-11-03** |
 | 13 | [Unmanaged and stopped containers](#13-unmanaged-and-stopped-containers) | Low | **Fixed 2026-11-03** |
 | 14 | [Update coverage and image pinning are uneven](#14-update-coverage-and-image-pinning-are-uneven) | Low | **Fixed 2026-11-03** |
-| 15 | [Thermal watchdog matches more than it should](#15-thermal-watchdog-matches-more-than-it-should) | Low | Open |
+| 15 | [Thermal watchdog matches more than it should](#15-thermal-watchdog-matches-more-than-it-should) | Low | **Fixed 2026-12-26** |
 | 16 | [Minor host hygiene](#16-minor-host-hygiene) | Low | Partly fixed 2026-11-03 |
 | 17 | [Firewall rules have drifted](#17-firewall-rules-have-drifted) | Medium | Partly fixed 2026-11-03 |
 | 18 | [Data disk is past its rated load cycles](#18-data-disk-is-past-its-rated-load-cycles) | Medium | Partly fixed 2026-11-03 |
@@ -234,6 +234,8 @@ Images referenced by a stopped container are kept by `docker image prune -a`. Re
 **Fix.** Pin a version tag for anything stateful and let Watchtower follow patch releases only, or switch Watchtower to notify-only (`WATCHTOWER_MONITOR_ONLY=true`) and update by hand. At minimum, run the backup before the update window: the timer already fires at 00:00, four hours ahead of Watchtower, once it works again.
 
 ## 15. Thermal watchdog matches more than it should
+
+> **Fixed 2026-12-26.** The watchdog limits the ML container instead of host processes and logs to the journal. See the [changelog](../CHANGELOG.md#fixed-the-thermal-watchdog-throttling-every-python-process-finding-15). The description below is kept as the record of what was wrong.
 
 **Observed.** In the warning tier the script throttles `$(pgrep -f python3)`, which is every Python process on the host, including `fail2ban`, `unattended-upgrades`, and `networkd-dispatcher`, not only Immich's ML workers. It clears the throttle with `pkill -f cpulimit`. The log file has no rotation. The watchdog last acted on 2026-08-21.
 
