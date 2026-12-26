@@ -6,6 +6,20 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-26
 
+### Set up outgoing email for Vaultwarden
+
+**Problem.** Vaultwarden had no SMTP settings. Inviting a user from the admin page saved the invitation and reported success, but no email was sent.
+
+**Changed.**
+
+- The [Compose file](compose/vaultwarden/docker-compose.yml) now sends mail through Gmail (`smtp.gmail.com:587`, STARTTLS). The address and app password are in the root-only `.env`, and Compose refuses to start the container if either is missing.
+- [`set-smtp.sh`](scripts/vaultwarden-set-smtp.sh), kept beside the Compose file on the server, asks for the address and app password, tests the login with Gmail, saves them and recreates the container.
+- The Compose copy here now also shows `ADMIN_TOKEN`, which was already set on the server (as an Argon2 hash) but missing from this repository. Added an [`.env.example`](compose/vaultwarden/.env.example).
+
+**Verified.**
+
+- Vaultwarden is healthy, a test email arrived, and the log shows no mail errors. The pending invitation was sent again, and an invitation link was opened about three minutes later.
+
 ### Tested restoring the backups, and filled gaps in what they cover (finding 2)
 
 **Problem.** No restore had ever been tested. Vaultwarden's database was copied while in use, which can produce an inconsistent copy, and the Compose files, `.env` files, scripts and systemd units were not backed up.

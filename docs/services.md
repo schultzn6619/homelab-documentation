@@ -86,6 +86,8 @@ The Compose file only starts the AIO master container. The master then creates a
 
 - Image `vaultwarden/server:1.38.0`, SQLite database and attachments in `/mnt/storage/vaultwarden/data` (root-only, mode 700; the container runs as root).
 - `SIGNUPS_ALLOWED=false`: there is one account, and new users join by invitation. Invitations stay enabled, so the web vault still shows its sign-up page, but registration without an invitation is refused.
+- The admin page is enabled, with `ADMIN_TOKEN` stored as an Argon2 hash in the root-only `.env`.
+- Sends invitations and other mail through Gmail SMTP. To change the account or app password, run `sudo bash /mnt/storage/vaultwarden/set-smtp.sh` ([copy](../scripts/vaultwarden-set-smtp.sh)).
 - Pinned to a version tag and updated by hand (see [update policy](#update-policy)).
 
 ## Trilium (removed)

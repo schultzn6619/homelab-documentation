@@ -10,6 +10,15 @@ services:
       - SIGNUPS_ALLOWED=false   # one account exists; add others by invitation
       - WEBSOCKET_ENABLED=true
       - TZ=America/New_York
+      - ADMIN_TOKEN=${ADMIN_TOKEN}
+      # Outgoing mail (invites, hints, new-device alerts); values set by set-smtp.sh
+      - SMTP_HOST=smtp.gmail.com
+      - SMTP_PORT=587
+      - SMTP_SECURITY=starttls
+      - SMTP_FROM=${SMTP_USERNAME:?run set-smtp.sh first}
+      - SMTP_FROM_NAME=Vaultwarden
+      - SMTP_USERNAME=${SMTP_USERNAME:?run set-smtp.sh first}
+      - SMTP_PASSWORD=${SMTP_PASSWORD:?run set-smtp.sh first}
     volumes:
       - /mnt/storage/vaultwarden/data:/data
     labels:
