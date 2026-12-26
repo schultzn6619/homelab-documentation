@@ -57,9 +57,9 @@ The script runs `mongodump` inside a Docker container called `unifi-db`. That co
 - *Fixed 2026-12-20:* Immich's photo and video library (17 GB, the only irreplaceable bulk data) was not in the backup, only its database. The originals are now backed up in place (step 3).
 - *Fixed 2026-11-25:* n8n, Nginx Proxy Manager and Arcane (Portainer's replacement) were not included. All three are now.
 - *Fixed 2026-12-21:* retention was three snapshots, so three days of history. It is now 7 daily, 4 weekly and 6 monthly (step 5).
-- Vaultwarden and Trilium are copied with `cp -a` while running. A SQLite database copied mid-write with its WAL file can be inconsistent.
+- *Fixed 2026-12-26:* Vaultwarden and Trilium (since removed) were copied with `cp -a` while running. A SQLite database copied mid-write with its WAL file can be inconsistent.
 - Nextcloud's data directory is first copied in full to staging on the NVMe and then stored again in the repository on the same disk, so it needs twice its size in free space on the root filesystem as it grows.
-- No restore has been tested.
+- *Done 2026-12-26:* no restore had been tested. Files and databases now restore correctly to a scratch area.
 
 **Impact.** A failed NVMe loses the OS and all backups together. Theft, fire, or a power-supply fault loses everything. The data tier is a single HDD behind a single cache SSD, so backups are the only redundancy it has.
 

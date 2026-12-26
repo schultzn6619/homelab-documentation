@@ -6,6 +6,25 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-26
 
+### Tested restoring the backups, and filled gaps in what they cover (finding 2)
+
+**Problem.** No restore had ever been tested. Vaultwarden's database was copied while in use, which can produce an inconsistent copy, and the Compose files, `.env` files, scripts and systemd units were not backed up.
+
+**Changed.**
+
+- [`homelab-backup.sh`](scripts/homelab-backup.sh) copies Vaultwarden's database with SQLite's online backup API.
+- A new `host config` step backs up the Compose directories with their `.env` files, `/usr/local/bin`, systemd units, the UPS, firewall, network, Docker and SSH settings, and the package lists.
+
+**Verified.**
+
+- Restored the latest snapshot to a scratch directory. All nine SQLite databases pass `integrity_check`. Both PostgreSQL dumps loaded into throwaway containers, with the same table counts as the live databases and the same row counts in the tables compared. 40 randomly chosen Immich files were identical to the originals. `restic check` read 15% of the repository and found no errors.
+- After the change, a full backup run succeeded. Restoring it gave a valid Vaultwarden database, and six sampled host files matched the live ones.
+
+**Still open.**
+
+- There is still no copy off this machine, which is the main risk left in finding 2.
+- The restic password is not in the backup, because it is needed to open it. It must also be stored somewhere other than this server.
+
 ### Fixed the thermal watchdog throttling every Python process (finding 15)
 
 **Problem.** At 80 °C the watchdog ran `cpulimit` on every Python process on the host, including fail2ban and Home Assistant, instead of only Immich's machine learning.

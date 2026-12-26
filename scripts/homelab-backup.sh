@@ -22,6 +22,11 @@ step() {
   fi
 }
 
+# Consistent copy of a SQLite database that is in use
+sqlite_copy() {
+  python3 -I -c 'import sqlite3,sys; s=sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close()' "$1" "$2"
+}
+
 # pg_dump inside a container to a file in staging; drop the file if the dump fails
 pg_dump_to() {
   local container="$1" user="$2" db="$3" out="$4"
@@ -41,7 +46,12 @@ step "nextcloud database" pg_dump_to nextcloud-aio-database nextcloud nextcloud_
 step "unifi autobackups" cp -a "$UNIFI_BACKUPS" "$STAGING/unifi-autobackup"
 
 # --- Flat-file services (read from HDD, written to SSD staging) ---
-step "vaultwarden files" cp -a /mnt/storage/vaultwarden "$STAGING/vaultwarden"
+vaultwarden_state() {
+  local src=/mnt/storage/vaultwarden dst="$STAGING/vaultwarden"
+  rsync -a --exclude '/data/db.sqlite3*' "$src/" "$dst/" &&
+  sqlite_copy "$src/data/db.sqlite3" "$dst/data/db.sqlite3"
+}
+step "vaultwarden" vaultwarden_state
 step "obsidian livesync" cp -a /mnt/storage/obsidian-livesync "$STAGING/obsidian-livesync"
 step "nextcloud files"   cp -a /mnt/storage/nextcloud "$STAGING/nextcloud-data"
 
@@ -67,9 +77,6 @@ step "home assistant" homeassistant_config
 # --- Nginx Proxy Manager and Arcane (homelab-core volumes) ---
 # Files are copied as they are; each SQLite database gets a consistent snapshot instead.
 VOLUMES=/var/lib/docker/volumes
-sqlite_copy() {
-  python3 -I -c 'import sqlite3,sys; s=sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True); d=sqlite3.connect(sys.argv[2]); s.backup(d); d.close()' "$1" "$2"
-}
 npm_state() {
   local dst="$STAGING/npm"
   mkdir -p "$dst" &&
@@ -94,6 +101,19 @@ n8n_state() {
   sqlite_copy "$src/database.sqlite" "$dst/database.sqlite"
 }
 step "n8n" n8n_state
+
+# --- Host configuration: Compose files with their .env files, scripts, units, settings ---
+# The restic password is left out: it is needed before any of this can be read.
+host_config() {
+  local dst="$STAGING/host-config"
+  mkdir -p "$dst" &&
+  rsync -aR --exclude '/home/admin/homelab/immich/cache/' \
+    /home/admin/homelab /usr/local/bin /etc/systemd/system /etc/apcupsd /etc/netplan /etc/ufw \
+    /etc/docker/daemon.json /etc/smartd.conf /etc/ssh/sshd_config.d /etc/sysctl.d /etc/fail2ban/jail.local \
+    /etc/discord-notify.env /etc/heartbeat.env /etc/image-update-check.env "$dst/" &&
+  dpkg --get-selections > "$dst/packages.txt" && apt-mark showmanual > "$dst/packages-manual.txt"
+}
+step "host config" host_config
 
 # --- Back up staging with restic (writes land on the SSD) ---
 step "restic backup" restic backup "$STAGING" --tag homelab-daily

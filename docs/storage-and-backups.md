@@ -121,7 +121,9 @@ flowchart LR
 |---|---|
 | Database dumps | `pg_dump` inside `immich_postgres` and `nextcloud-aio-database` |
 | UniFi | Copies the controller's own scheduled `.unf` backup files from the UniFi OS Server volume |
-| File copies | `/mnt/storage/vaultwarden`, `/mnt/storage/obsidian-livesync`, `/mnt/storage/nextcloud` copied to staging |
+| Vaultwarden | `/mnt/storage/vaultwarden` copied with `rsync`; `db.sqlite3` is copied with SQLite's online backup API |
+| Host configuration | `~/homelab` (Compose and `.env` files), `/usr/local/bin`, `/etc/systemd/system`, selected files from `/etc`, and the package lists |
+| File copies | `/mnt/storage/obsidian-livesync`, `/mnt/storage/nextcloud` copied to staging |
 | Music | Navidrome's database is copied with SQLite's online backup API (consistent while Navidrome runs), plus `discover-state/` and `slskd.yml`, into staging. The library is backed up in place as a separate snapshot tagged `homelab-music`, so it is never duplicated in staging and each night only adds new files. That step refuses to run (and counts as failed) if the library would leave less than 20 GB free on the NVMe |
 | Immich library | Backed up in place the same way, as a snapshot tagged `homelab-immich`: `library/` (originals), `upload/`, `profile/` and `backups/` (Immich's own database dumps). `thumbs/` and `encoded-video/` are left out because Immich regenerates them from the originals. The same 20 GB free-space guard applies. The database dump earlier in the run is taken first, as Immich's backup documentation recommends |
 | Home Assistant | `/mnt/storage/homeassistant/config` copied with `rsync`, without logs or the recorder database, which is copied with SQLite's online backup API instead |
@@ -144,7 +146,7 @@ Working as of 2026-10-13. The job failed every night from 2026-09-22 until it wa
 | Immich photos and videos | Yes (originals, uploads, profile pictures, Immich's own DB dumps; not thumbnails or transcoded video, which are regenerated). Since 2026-12-20 |
 | Nextcloud database | Yes (dump) |
 | Nextcloud user files | Yes (copy) |
-| Vaultwarden | Yes (file copy of a live SQLite database) |
+| Vaultwarden | Yes (consistent copy of its SQLite database, plus its other files) |
 | Obsidian LiveSync | Yes (file copy of CouchDB data and of the plain-Markdown vault mirror) |
 | UniFi | Yes (the controller's own backup files; the newest is dated 2026-10-01) |
 | n8n | Yes (`config` with the credentials encryption key, workflow files, consistent copy of its SQLite database; not its event logs) |
@@ -152,7 +154,7 @@ Working as of 2026-10-13. The job failed every night from 2026-09-22 until it wa
 | Home Assistant | Yes (config and `.storage`; consistent copy of the recorder database) |
 | Nginx Proxy Manager | Yes (config, keys, certificates and DuckDNS settings; consistent copy of its SQLite database; not its logs) |
 | Arcane | Yes (consistent copies of both SQLite databases, templates, and `arcane.env` with the encryption key that its stored settings need) |
-| Compose files, `.env` files, scripts, systemd units | **No** (sanitised copies are in this repo; secrets are not) |
+| Compose files, `.env` files, scripts, systemd units, host settings | Yes, since 2026-12-26 (`host-config/` in the daily snapshot; not the restic password) |
 
 Every copy is on the same machine as the data, and the repository shares a disk with the operating system. There is no off-site or off-host copy. See [finding 2](findings.md#2-backups-do-not-protect-against-losing-the-machine).
 
@@ -163,7 +165,7 @@ Every copy is on the same machine as the data, and the repository shares a disk 
 
 ### Restore
 
-These procedures follow from the backup layout. They have not been exercised as a full restore test.
+On 2026-12-26 the files, SQLite databases and both PostgreSQL dumps were restored to a scratch area and checked. Replacing a live service from a backup has not been tested.
 
 ```bash
 # As root
@@ -178,6 +180,6 @@ restic restore latest --target /tmp/restore
 | Service | Procedure |
 |---|---|
 | Immich database | Stop `immich_server` and `immich_machine_learning`; `docker exec -i immich_postgres psql -U immich -d immich < immich-postgres.sql` into an empty database; start the stack. Follow Immich's restore documentation for the exact drop and create steps for the running version |
-| Nextcloud database | Stop the containers from the AIO interface; restore `nextcloud-postgres.sql` into `nextcloud-aio-database`; copy `nextcloud-data` back to `/mnt/storage/nextcloud` preserving ownership (`www-data`); start containers and run `occ maintenance:data-fingerprint` |
+| Nextcloud database | Stop the containers from the AIO interface; create the `oc_nextcloud` role if it is missing (the dump refers to it but does not create it), then restore `nextcloud-postgres.sql` into `nextcloud-aio-database`; copy `nextcloud-data` back to `/mnt/storage/nextcloud` preserving ownership (`www-data`); start containers and run `occ maintenance:data-fingerprint` |
 | Vaultwarden | Stop the container; replace `/mnt/storage/vaultwarden/data` with the restored copy; start |
 | Obsidian LiveSync | The `vault/` folder is an ordinary Obsidian vault and can be opened or copied directly. To restore the sync server: `docker compose down` in `/mnt/storage/obsidian-livesync`, replace the directory with the restored copy, `docker compose up -d`. If CouchDB itself is lost, start an empty one, rerun `couchdb-init.sh`, and run `livesync-cli --vault /vault rebuild --force` from the vault copy |
