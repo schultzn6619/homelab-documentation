@@ -61,6 +61,7 @@ Largest memory users are `immich_server` (1.4 GiB), `n8n` (485 MiB), and `SnapOt
 | Remote access | `tailscale` 1.102.4, `openssh-server` 10.2 |
 | Security | `ufw` 0.36.2, `fail2ban` 1.1.0, `unattended-upgrades`, `debsums` |
 | Storage and backup | `bcache-tools`, `restic` 0.18.1, `smartmontools` |
+| Power | `apcupsd` 3.14.14 |
 | Monitoring and tuning | `lm-sensors`, `cpulimit`, `sysstat`, `btop`, `stress-ng`, `fastfetch` |
 | Shell tooling | `neovim`, `ripgrep`, `fzf`, `net-tools`, `netcat-traditional` |
 
@@ -87,6 +88,10 @@ Third-party APT sources: Docker and Tailscale. No snaps are installed.
 `ModemManager`, `multipathd` and `open-iscsi` were enabled by the Ubuntu Server defaults and were disabled on 2026-11-03 (no modem, multipath devices or iSCSI targets). `udisks2` is still enabled.
 
 Removed on 2026-12-21 as unused: `snapd` (no snaps installed), `open-vm-tools` (VMware guest tools; this is bare metal), `cloud-init` (already disabled), `upower` (no battery), `kdump-tools` (reserved 1 GiB of RAM for crash dumps through `crashkernel=`) and `apport` (crash reporter), with the packages only they used. `lvm2-monitor` is disabled, because there are no LVM volumes. The `ubuntu-server` and `ubuntu-server-minimal` meta-packages went with them. Everything they had pulled in is marked as manually installed, so `apt autoremove` keeps it.
+
+### UPS
+
+An APC Back-UPS XS 1500M is connected by USB and monitored by `apcupsd` ([`apcupsd.conf`](../system/apcupsd.conf)). On battery, the server keeps running until 25% charge or 10 minutes of estimated runtime is left, then does a normal shutdown. At the end of that shutdown, the packaged systemd hook tells the UPS to cut its output, which also turns off anything else on its battery outlets. The UPS restores output when mains returns, and the server then starts if the BIOS is set to power on with AC. The status interface listens on `127.0.0.1:3551` only.
 
 ### Failed units
 

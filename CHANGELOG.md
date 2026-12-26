@@ -4,6 +4,29 @@ A dated record of changes made to the server. Each entry corresponds to one comm
 
 Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
+## 2026-12-26
+
+### Set up safe shutdown from the UPS, and checked the server after a power cut
+
+**Problem.** A brief loss of power at about 14:48 took the server down without a shutdown. It was back at 14:50. A UPS (APC Back-UPS XS 1500M) is now connected by USB, but nothing on the host was listening to it, so a longer outage would have ended the same way once the battery ran out.
+
+**Changed.**
+
+- Installed `apcupsd` and pointed it at the USB UPS ([`apcupsd.conf`](system/apcupsd.conf)). The server shuts down when the battery reaches 25% or 10 minutes of estimated runtime, whichever comes first (the defaults were 5% and 3 minutes).
+- UPS events (on battery, mains back, shutting down, contact lost or restored, replace battery) go to Discord through [`ups-notify.sh`](scripts/ups-notify.sh).
+- Updated [host](docs/host.md), [services](docs/services.md) and [operations](docs/operations.md).
+
+**Verified.**
+
+- `apcaccess status` reports `ONLINE`, 98% charge and about 68 minutes of runtime at 10% load. A short CPU load raised the UPS load to 15%, so the server is on a battery-backed outlet.
+- The shutdown path was run with the final `shutdown` command stubbed out: the alert was posted and the right command would have run.
+- After the power cut: ext4 on `/mnt/storage` recovered its journal and is clean, bcache is clean with no dirty data, and SMART shows no media, reallocation or CRC errors. Both PostgreSQL databases completed crash recovery and 14 SQLite databases pass `quick_check`. All 22 containers are running, all 14 proxied sites answer over HTTPS with valid certificates, and no units have failed. Immich restarted three times while its database was recovering, then came up.
+
+**Still open.**
+
+- No real outage test yet: unplug the UPS from the wall and check for the Discord alerts.
+- The BIOS must be set to power on when AC returns, or the server stays off after a UPS shutdown.
+
 ## 2026-12-21
 
 ### Allowed UniFi syslog through the firewall, and checked the server after a reboot

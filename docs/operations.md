@@ -74,6 +74,16 @@ ethtool -k eno1 | grep rx-udp-gro-forwarding     # on
 
 If `/mnt/storage` did not mount, stop the stacks that bind-mount it before they write into empty directories on the root disk, fix the mount, then start them again.
 
+## UPS
+
+```bash
+apcaccess status                     # STATUS, BCHARGE, TIMELEFT, LOADPCT
+tail /var/log/apcupsd.events         # outage history
+sudo UPS_TEST=1 /usr/local/bin/ups-notify.sh onbattery   # test alert
+```
+
+To test an outage, unplug the UPS from the wall for about 30 seconds. `STATUS` should change to `ONBATT` and back.
+
 ## Updates
 
 ### Operating system
