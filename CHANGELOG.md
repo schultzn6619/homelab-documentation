@@ -6,6 +6,31 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2026-12-26
 
+### Updated the OS packages and six applications
+
+**Changed.**
+
+| Component | From | To |
+|---|---|---|
+| Navidrome | 0.65.0 | 0.66.0 (fixes nine security vulnerabilities) |
+| Immich | 4.0.0 | 4.0.1 |
+| n8n | 3.6.8 | 3.7.6 |
+| Arcane | 3.4.2 | 3.5.0 |
+| LiveSync CLI | 1.0.57 | 1.0.58 |
+| Nextcloud | 35.0.3 | 35.0.4, with new AIO images and app updates |
+| Ubuntu | | 34 packages, including kernel 7.0.0-56 |
+
+- A backup was taken first and its three snapshots are tagged `keep`. The Navidrome and Immich images were patched in Arcane. Ran a full Navidrome scan, as its release notes ask.
+
+**Verified.**
+
+- All 22 containers are running and healthy where they have a health check, the 14 proxied sites answer, and the health check passes. The Obsidian vault checksums and the Immich asset count are unchanged, and Arcane kept its settings.
+
+**Still open.**
+
+- The host still runs kernel 7.0.0-48. The new one starts at the next reboot.
+- The previous application images are kept for rollback until the next update round. n8n and Navidrome migrated their databases, so rolling them back also needs their data restored.
+
 ### Set up safe shutdown from the UPS, and checked the server after a power cut
 
 **Problem.** A brief loss of power at about 14:48 took the server down without a shutdown. It was back at 14:50. A UPS (APC Back-UPS XS 1500M) is now connected by USB, but nothing on the host was listening to it, so a longer outage would have ended the same way once the battery ran out.

@@ -7,13 +7,13 @@ Per-service reference. Versions are what was running on 2026-10-13. Hostnames ar
 | Service | Version | Managed by | Compose project (real path) | Data | Restart |
 |---|---|---|---|---|---|
 | Nginx Proxy Manager | 2.17.1 (pinned) | Compose | `homelab-core` (`~/homelab/homelab-core`) | volumes `npm_data`, `npm_letsencrypt` | unless-stopped |
-| Arcane | 3.4.2 (pinned) | Compose | `homelab-core` | volume `arcane_data` | unless-stopped |
-| Immich | 4.0.0 (pinned) | Compose | `immich` (`~/homelab/immich`) | `/mnt/storage/immich` | always |
-| Nextcloud AIO | Nextcloud 35.0.3 | Compose + AIO | `nextcloud` (`~/homelab/nextcloud`) | `/mnt/storage/nextcloud`, AIO volumes | always |
+| Arcane | 3.5.0 (pinned) | Compose | `homelab-core` | volume `arcane_data` | unless-stopped |
+| Immich | 4.0.1 (pinned) | Compose | `immich` (`~/homelab/immich`) | `/mnt/storage/immich` | always |
+| Nextcloud AIO | Nextcloud 35.0.4 | Compose + AIO | `nextcloud` (`~/homelab/nextcloud`) | `/mnt/storage/nextcloud`, AIO volumes | always |
 | Vaultwarden | 1.38.0 (pinned) | Compose | `vaultwarden` (`/mnt/storage/vaultwarden`) | `/mnt/storage/vaultwarden/data` | unless-stopped |
-| Obsidian LiveSync (CouchDB + CLI) | CouchDB 3.5.4, LiveSync CLI 1.0.57 (both pinned) | Compose | `obsidian-livesync` (`/mnt/storage/obsidian-livesync`) | `/mnt/storage/obsidian-livesync` | unless-stopped |
-| n8n | 3.6.8 (pinned) | Compose | `n8n` (`~/homelab/n8n`) | `/mnt/storage/n8n` | unless-stopped |
-| Navidrome | 0.65.0 (pinned) | Compose | `music` (`~/homelab/music`) | `/mnt/storage/music/navidrome`, library `/mnt/storage/music/library` | unless-stopped |
+| Obsidian LiveSync (CouchDB + CLI) | CouchDB 3.5.4, LiveSync CLI 1.0.58 (both pinned) | Compose | `obsidian-livesync` (`/mnt/storage/obsidian-livesync`) | `/mnt/storage/obsidian-livesync` | unless-stopped |
+| n8n | 3.7.6 (pinned) | Compose | `n8n` (`~/homelab/n8n`) | `/mnt/storage/n8n` | unless-stopped |
+| Navidrome | 0.66.0 (pinned) | Compose | `music` (`~/homelab/music`) | `/mnt/storage/music/navidrome`, library `/mnt/storage/music/library` | unless-stopped |
 | slskd (Soulseek client) | 0.26.2 (pinned) | Compose | `music` | `/mnt/storage/music/slskd` | unless-stopped |
 | IT-Tools | `2024.10.22-7ca5933` (pinned; upstream unchanged since 2024) | Compose | `utilities` (`~/homelab/utilities`) | none | unless-stopped |
 | SnapOtter | 2.4.0 (pinned) | Compose | `utilities` | volume `SnapOtter-data` | unless-stopped |
@@ -37,7 +37,7 @@ Defines the shared `proxy` network and the three infrastructure containers.
 
 Container and Compose management UI. It replaced Portainer on 2026-11-25.
 
-- Image `getarcaneapp/manager:v3.4.2`, UI on 3552. No published port: it is reached only through NPM as `arcane.`. Portainer also published 9000 on the LAN address.
+- Image `getarcaneapp/manager:v3.5.0`, UI on 3552. No published port: it is reached only through NPM as `arcane.`. Portainer also published 9000 on the LAN address.
 - Mounts the Docker socket read-write, which is equivalent to root on the host.
 - Works directly on Compose folders on disk. `~/homelab` is the projects directory, and `/mnt/storage/vaultwarden` and `/mnt/storage/obsidian-livesync` are mounted at their real paths and scanned through `/mnt/storage`. Inside the container, `/mnt/storage` contains only those two folders. All nine projects show up, and edits in Arcane change the same files as editing by hand. It runs as UID 1000, so it cannot edit the root-owned `~/homelab/nextcloud/docker-compose.yml` or read `vaultwarden/data`.
 - `ARCANE_ENCRYPTION_KEY` is in `~/homelab/homelab-core/arcane.env` (mode 600, see [`arcane.env.example`](../compose/homelab-core/arcane.env.example)). Users, settings and sessions are in the `arcane_data` volume. Both are in the nightly backup.
@@ -51,15 +51,15 @@ Photo and video library with face and object search.
 
 | Container | Image | Role |
 |---|---|---|
-| `immich_server` | `ghcr.io/immich-app/immich-server:v4.0.0` | API, web UI, background jobs (port 2283). `./cache` is mounted at `/cache` for data Immich can download again |
-| `immich_machine_learning` | `ghcr.io/immich-app/immich-machine-learning:v4.0.0` | CPU inference with the `v2` model exports (`MACHINE_LEARNING_MODEL_REVISION`); model cache in volume `immich_model-cache` |
+| `immich_server` | `ghcr.io/immich-app/immich-server:v4.0.1` | API, web UI, background jobs (port 2283). `./cache` is mounted at `/cache` for data Immich can download again |
+| `immich_machine_learning` | `ghcr.io/immich-app/immich-machine-learning:v4.0.1` | CPU inference with the `v2` model exports (`MACHINE_LEARNING_MODEL_REVISION`); model cache in volume `immich_model-cache` |
 | `immich_postgres` | `ghcr.io/immich-app/postgres:19-vectorchord1.5.0` (digest-pinned) | PostgreSQL 19 with VectorChord 1.5.0 and pgvector |
 | `immich_redis` | `valkey/valkey:9` (digest-pinned) | Job queue |
 
 - Library at `/mnt/storage/immich/library` (17 GB), database at `/mnt/storage/immich/postgres`. The database is tuned for spinning disk (`DB_STORAGE_TYPE: HDD`).
 - Inference runs on the CPU; the installed GPU is not usable for it. This workload is what the thermal watchdog guards.
 - All four containers are on the `proxy` network.
-- Pinned with `IMMICH_VERSION=v4.0.0` in `.env`. The server, ML, Valkey and Postgres images are Arcane-patched local tags (`-patched`, `pull_policy: never`), so upgrades are manual: read the release notes, pull the new images (Valkey and Postgres by upstream's digest), patch each in Arcane, change `IMMICH_VERSION`, then `docker compose up -d`. Back up the database first, because migrations are one-way.
+- Pinned with `IMMICH_VERSION=v4.0.1` in `.env`. The server, ML, Valkey and Postgres images are Arcane-patched local tags (`-patched`, `pull_policy: never`), so upgrades are manual: read the release notes, pull the new images (Valkey and Postgres by upstream's digest), patch each in Arcane, change `IMMICH_VERSION`, then `docker compose up -d`. Back up the database first, because migrations are one-way.
 - The cluster lives in `/mnt/storage/immich/postgres/19`, because the volume is still mounted at the pre-18 path `/var/lib/postgresql/data` and the image keeps a newer cluster in a `<major>` subfolder there. It was upgraded from PostgreSQL 14 on 2026-12-21 with upstream's one-off `19-vectorchord1.5.0-upgrade` image (`pg_upgrade` in copy mode). The old cluster is in `14.bak` beside it. The weekly update check reports new releases.
 
 ## Nextcloud AIO
@@ -98,14 +98,14 @@ The Compose file only starts the AIO master container. The master then creates a
 Replaces Trilium as the notes system (migrated 2026-10-25). Notes are an Obsidian vault synced between devices by the [Self-hosted LiveSync](https://github.com/vrtmrz/obsidian-livesync) plugin, with CouchDB on this host as the sync server.
 
 - `couchdb` (`couchdb:3`): the sync database `obsidiannotes`. Provisioned with LiveSync's `couchdb-init.sh` (single node, `require_valid_user`, CORS for `app://obsidian.md`, `capacitor://localhost`, `http://localhost`, raised request and document size limits). The provisioned settings persist in `couchdb-etc/docker.ini`. Admin credentials are in `.env`. No host port is published; it is reached on `proxy` as `couchdb:5984`.
-- `livesync-cli` (`ghcr.io/vrtmrz/livesync-cli:1.0.57-cli`, pinned): a headless LiveSync client running `daemon`. It mirrors the vault as plain Markdown into `/mnt/storage/obsidian-livesync/vault`, so the server always holds a readable copy that the nightly backup picks up. Its local PouchDB and settings are in `cli-db/`.
+- `livesync-cli` (`ghcr.io/vrtmrz/livesync-cli:1.0.58-cli`, pinned): a headless LiveSync client running `daemon`. It mirrors the vault as plain Markdown into `/mnt/storage/obsidian-livesync/vault`, so the server always holds a readable copy that the nightly backup picks up. Its local PouchDB and settings are in `cli-db/`.
 - Vault contents are end-to-end encrypted, including file paths: CouchDB only holds ciphertext. The E2EE passphrase, Setup URI passphrase, and ID recovery code are in `secrets/livesync.env` (mode 600), and the generated Setup URIs in `secrets/gen-*.txt`. Losing the E2EE passphrase makes the CouchDB data unreadable, though the plain copy in `vault/` survives.
 - Clients join with the Setup URI for `https://obsidian.example.duckdns.org`; the CLI uses one generated with the same ID recovery code that points at `http://couchdb:5984`.
 - Both images are pinned to version tags and updated by hand. `livesync-cli` was pinned first, because 1.0.44 broke the daemon (see the [changelog](../CHANGELOG.md#pinned-livesync-cli-after-a-broken-update)). Update it by hand: read the release notes, back up `cli-db/` and `vault/`, change the tag, `docker compose up -d livesync-cli`, then check the log reaches "LiveSync active".
 
 ## n8n
 
-- Image `n8nio/n8n:3.6.8` (pinned), state (SQLite database, credentials encryption key, workflows) in `/mnt/storage/n8n`.
+- Image `n8nio/n8n:3.7.6` (pinned), state (SQLite database, credentials encryption key, workflows) in `/mnt/storage/n8n`.
 - Configured for `https://n8n.example.duckdns.org`.
 - Updated by hand; the weekly update check reports new releases. Not included in the backup script.
 - Bind-mounts the vault folder `/mnt/storage/obsidian-livesync/vault/Rocketbook Inbox` at `/home/node/.n8n-files/rocketbook`. n8n 2.x and later only let file nodes use `~/.n8n-files`, and mounting just this folder keeps n8n out of the rest of the vault.
