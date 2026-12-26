@@ -21,6 +21,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 - `apcaccess status` reports `ONLINE`, 98% charge and about 68 minutes of runtime at 10% load. A short CPU load raised the UPS load to 15%, so the server is on a battery-backed outlet.
 - The shutdown path was run with the final `shutdown` command stubbed out: the alert was posted and the right command would have run.
 - Outage test: the UPS was unplugged from the wall for 54 seconds. The server stayed up on battery, and `apcupsd` logged the power failure and the return of mains.
+- The outage test posted each Discord alert three times. `apcupsd` gives its hooks a read-only stdout, so `discord-notify.py` exited with an error after posting and `ups-notify.sh` retried. The script now sends its output to `/dev/null`. Reproduced against a local stub with the same handles: three posts before the fix, one after.
 - After the power cut: ext4 on `/mnt/storage` recovered its journal and is clean, bcache is clean with no dirty data, and SMART shows no media, reallocation or CRC errors. Both PostgreSQL databases completed crash recovery and 14 SQLite databases pass `quick_check`. All 22 containers are running, all 14 proxied sites answer over HTTPS with valid certificates, and no units have failed. Immich restarted three times while its database was recovering, then came up.
 
 **Still open.**

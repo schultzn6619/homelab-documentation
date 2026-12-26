@@ -13,6 +13,9 @@ case "$1" in
     changeme)    title="UPS battery needs replacing" ;;
     *) echo "unknown event: $1" >&2; exit 0 ;;
 esac
+# apcupsd starts its hooks with a read-only stdout and stderr. Without this, printing
+# "Posted" fails after a successful post, and the loop below posts it again.
+exec >/dev/null 2>&1
 [ -n "$UPS_TEST" ] && title="[TEST] $title" ping=
 body=$(timeout 5 /usr/sbin/apcaccess status 2>&1 | grep -E '^(STATUS|LINEV|LOADPCT|BCHARGE|TIMELEFT|LASTXFER|TONBATT)')
 while :; do
