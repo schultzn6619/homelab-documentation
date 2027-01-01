@@ -4,8 +4,8 @@ What protects the host, how each control is configured, and where the limits are
 
 ## Exposure model
 
-- **No inbound path from the internet.** The ISP uses CGNAT, no ports are forwarded, and no Tailscale Funnel is configured.
-- **Remote access is Tailscale only.** Membership of the tailnet is the perimeter. The host is a subnet router, so a tailnet device can reach the whole LAN.
+- **One service is public.** The ISP uses CGNAT and no ports are forwarded. Since 2027-01-01 Tailscale Funnel publishes a single app, [Ours](services.md#ours), and nothing else. It relies on its own sign-in, which limits failed attempts per address.
+- **Remote access to everything else is Tailscale only.** Membership of the tailnet is the perimeter. The host is a subnet router, so a tailnet device can reach the whole LAN.
 - **Web services are reachable from the LAN and the tailnet** through Nginx Proxy Manager with TLS. Applications handle their own authentication; the proxy adds no access lists.
 
 ## SSH

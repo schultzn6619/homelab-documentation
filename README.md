@@ -11,9 +11,9 @@ A single self-hosted server I built, hardened, and maintain as a hands-on projec
 | Host | `nath-serv`, Gigabyte B450 AORUS M, Ryzen 5 2600X (6c/12t), 32 GB RAM |
 | OS | Ubuntu Server 26.04.1 LTS, kernel 7.0 |
 | Storage | 238 GB NVMe (OS, Docker, backups) + 3.6 TB HDD cached by a 112 GB SATA SSD (bcache, writethrough) |
-| Containers | Docker 29.9 with Compose v5: 9 Compose projects, 22 running containers |
+| Containers | Docker 29.9 with Compose v5: 10 Compose projects, 23 running containers |
 | Also on the host | UniFi OS Server 5.1 (vendor-managed rootless Podman), Tailscale subnet router |
-| Access | LAN and Tailscale only; nothing is port-forwarded from the internet |
+| Access | LAN and Tailscale, plus one app published with Tailscale Funnel; nothing is port-forwarded |
 | Load | ~1% CPU and ~7 GB RAM at idle |
 
 ## Highlights

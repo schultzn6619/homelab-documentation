@@ -102,6 +102,16 @@ n8n_state() {
 }
 step "n8n" n8n_state
 
+# --- Ours: consistent database copy, plus the app with its Compose file and .env ---
+# The database goes first and the photos later, so every photo the copy mentions is already on disk.
+ours_state() {
+  local dst="$STAGING/ours"
+  mkdir -p "$dst/app" &&
+  sqlite_copy /mnt/storage/ours/ours.db "$dst/ours.db" &&
+  rsync -a --exclude '/node_modules/' --exclude '/data/' /home/admin/projects/ours/ "$dst/app/"
+}
+step "ours" ours_state
+
 # --- Host configuration: Compose files with their .env files, scripts, units, settings ---
 # The restic password is left out: it is needed before any of this can be read.
 host_config() {
@@ -138,6 +148,9 @@ step "music library" library_backup "music library" homelab-music /mnt/storage/m
 IMMICH_LIB=/mnt/storage/immich/library
 step "immich library" library_backup "immich library" homelab-immich \
   "$IMMICH_LIB/library" "$IMMICH_LIB/upload" "$IMMICH_LIB/profile" "$IMMICH_LIB/backups"
+
+# Ours: outfit and memory photos (the database is in the daily backup above)
+step "ours photos" library_backup "ours photos" homelab-ours /mnt/storage/ours/photos
 
 # --- Prune: keep 7 daily, 4 weekly and 6 monthly snapshots per group ---
 # Snapshots tagged "keep" (restic tag --add keep <id>) are never pruned; remove the tag to release one.

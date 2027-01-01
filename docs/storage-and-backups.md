@@ -70,6 +70,7 @@ watch cat /sys/block/bcache0/bcache/dirty_data
 | n8n SQLite, encryption key, workflows | `/mnt/storage/n8n` | bcache |
 | Music library, Navidrome database, slskd state, Discover Weekly state | `/mnt/storage/music` | bcache |
 | Home Assistant config, `.storage`, SQLite recorder database | `/mnt/storage/homeassistant/config` | bcache |
+| Ours: SQLite database, photos | `/mnt/storage/ours` | bcache |
 | Nginx Proxy Manager config and certificates | volumes `homelab-core_npm_data`, `homelab-core_npm_letsencrypt` | NVMe |
 | Arcane state (SQLite: users, settings, sessions) | volume `homelab-core_arcane_data` | NVMe |
 | SnapOtter state | volume `SnapOtter-data` | NVMe |
@@ -109,10 +110,11 @@ flowchart LR
     C["cp UniFi autobackup files"] --> S
     D["cp -a Vaultwarden,<br/>Obsidian LiveSync, Nextcloud data"] --> S
     E["SQLite backup of Navidrome DB,<br/>Discover Weekly state, slskd.yml"] --> S
-    G["Home Assistant, NPM, Arcane, n8n:<br/>rsync + SQLite backups"] --> S
+    G["Home Assistant, NPM, Arcane, n8n, Ours:<br/>rsync + SQLite backups"] --> S
     S --> R["restic backup<br/>/var/backups/restic-repo<br/>(NVMe)"]
     M["/mnt/storage/music/library<br/>(backed up in place)"] --> R
     I["/mnt/storage/immich/library originals<br/>(backed up in place)"] --> R
+    O["/mnt/storage/ours/photos<br/>(backed up in place)"] --> R
     R --> F["restic forget<br/>--keep-daily 7 --keep-weekly 4 --keep-monthly 6<br/>--keep-tag keep --prune<br/>(only if every step succeeded)"]
     F --> X[empty staging]
 ```
@@ -129,6 +131,7 @@ flowchart LR
 | Home Assistant | `/mnt/storage/homeassistant/config` copied with `rsync`, without logs or the recorder database, which is copied with SQLite's online backup API instead |
 | n8n | `/mnt/storage/n8n` copied with `rsync`, without event logs or `crash.journal`. `database.sqlite` is copied with SQLite's online backup API. `config` holds the key that encrypts saved credentials, so it is required for a restore |
 | Nginx Proxy Manager, Arcane | The `homelab-core` volumes are copied from `/var/lib/docker/volumes` with `rsync`, without NPM's logs. NPM's `database.sqlite` and Arcane's `*.db` files are copied with SQLite's online backup API. Arcane's `arcane.env` is included, because its stored secrets cannot be decrypted without that key |
+| Ours | `ours.db` copied with SQLite's online backup API, plus the app's code, Compose file and `.env`. Photos are backed up in place as a snapshot tagged `homelab-ours`, after the database, so every photo the copy refers to is included |
 | Repository | restic 0.18, local repo on the NVMe, password in `/root/.restic-password` |
 | Retention | 7 daily, 4 weekly and 6 monthly snapshots per group (restic groups by host and paths, so the daily, music and Immich snapshots are kept separately). A snapshot tagged `keep` is never pruned: `restic tag --add keep <id>` pins one, for example before an upgrade, and `restic tag --remove keep <id>` releases it |
 | Failure handling | Each source is an independent step. A failed step is logged and the rest still run; the script exits non-zero at the end, and pruning is skipped so a partial run cannot evict a good snapshot |
@@ -147,6 +150,7 @@ Working as of 2026-10-13. The job failed every night from 2026-09-22 until it wa
 | Nextcloud database | Yes (dump) |
 | Nextcloud user files | Yes (copy) |
 | Vaultwarden | Yes (consistent copy of its SQLite database, plus its other files) |
+| Ours | Yes (consistent database copy, app code and photos). Since 2027-01-01 |
 | Obsidian LiveSync | Yes (file copy of CouchDB data and of the plain-Markdown vault mirror) |
 | UniFi | Yes (the controller's own backup files; the newest is dated 2026-10-01) |
 | n8n | Yes (`config` with the credentials encryption key, workflow files, consistent copy of its SQLite database; not its event logs) |

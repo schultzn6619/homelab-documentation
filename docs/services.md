@@ -18,6 +18,7 @@ Per-service reference. Versions are what was running on 2026-10-13. Hostnames ar
 | IT-Tools | `2024.10.22-7ca5933` (pinned; upstream unchanged since 2024) | Compose | `utilities` (`~/homelab/utilities`) | none | unless-stopped |
 | SnapOtter | 2.4.0 (pinned) | Compose | `utilities` | volume `SnapOtter-data` | unless-stopped |
 | Home Assistant | 2026.12.3 (pinned) | Compose | `homeassistant` (`~/homelab/homeassistant`) | `/mnt/storage/homeassistant/config` | unless-stopped |
+| Ours | 0.1.0 (built locally) | Compose | `ours` (`~/projects/ours`) | `/mnt/storage/ours` | unless-stopped |
 | UniFi OS Server | 5.1.42 | systemd + rootless Podman | – | `uosserver` user's Podman storage | on-failure |
 
 Sanitised copies of every Compose file are in [`compose/`](../compose).
@@ -185,6 +186,16 @@ Home automation, Container install (no Supervisor, so no add-on store), added on
 - Since 2026.x the HTTP settings (reverse proxy, trusted proxies, port) live in `.storage/http`, edited in the UI under the network settings. `configuration.yaml` is read for them only once, on first start, and a changed setting is a trial that reverts after five minutes unless an admin confirms it. Keep `trusted_proxies` in step with NPM's address.
 - No Zigbee, Z-Wave, Thread or Bluetooth hardware. The log shows a Bluetooth permission error at every start; it is harmless because the host has no adapter.
 - Config, `.storage` and the SQLite recorder database are in `/mnt/storage/homeassistant/config` and are in the nightly backup.
+
+## Ours
+
+A self-built private web app with two accounts, and the only service reachable from the internet (through Tailscale Funnel). Node and SQLite in one container; the source is in a private repository.
+
+- Deploy: `docker compose up -d --build` in `~/projects/ours`. The image is built locally, so the update check does not cover it. Rebuild with `--pull` for base image fixes.
+- Data: `/mnt/storage/ours` (mode 700) holds `ours.db` and `photos/`.
+- Forgotten password: `docker compose exec ours node scripts/reset-password.js <username>`.
+- `PUBLIC_URL` in `.env` must be the public address, or invite links point to the wrong place.
+- It expects exactly one proxy in front of it. Another hop would make it record the wrong visitor address.
 
 ## UniFi OS Server
 

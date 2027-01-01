@@ -40,7 +40,7 @@ Two kinds of backend sit behind the proxy:
 
 ## Trust boundaries
 
-- **Internet to host:** no inbound path. The ISP uses CGNAT, nothing is port-forwarded, and Tailscale connections are outbound.
+- **Internet to host:** one path. The ISP uses CGNAT and nothing is port-forwarded, but Tailscale Funnel relays public HTTPS to one app, [Ours](services.md#ours), over the host's outbound Tailscale connection. TLS ends on the host.
 - **LAN and tailnet to host:** UFW filters traffic to host processes (SSH and the UniFi OS Server ports). Docker-published ports are filtered by Docker's own rules, not UFW, so their bind address is what scopes them. See [hardening](hardening.md#docker-and-the-firewall).
 - **Proxy to apps:** plain HTTP inside the `proxy` bridge network. Every container on that network can reach every other one.
 - **Docker socket:** Arcane mounts it read-write, and the Nextcloud AIO master container read-only. Any of these is equivalent to root on the host if compromised.

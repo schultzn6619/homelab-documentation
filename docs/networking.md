@@ -42,7 +42,7 @@ Public DNS for the domain is only needed for the Let's Encrypt DNS-01 TXT challe
 | Accept DNS | No |
 | Tailscale SSH | Off |
 | Exit node | Not offered, not used |
-| Serve / Funnel | Not configured |
+| Serve / Funnel | Funnel on 443, forwarding to `127.0.0.1:3080` ([Ours](services.md#ours)) only. Allowed by a `funnel` node attribute for the server's tag. Turn off with `sudo tailscale funnel reset` |
 | Peers | 3 (a laptop, a phone, and the router) |
 
 The router also runs Tailscale (since 2026-11-25), as an exit node and as a second subnet router for the same LAN subnet. Tailscale picks one of the two as primary and fails over to the other. Either path works: the router masquerades tailnet traffic into the LAN (fw3 rule `Tailnet-to-LAN-masquerade`), and its dnsmasq answers split-DNS queries from tailnet clients (`localservice=0`).
@@ -99,6 +99,7 @@ All hosts listen on 80 and 443, force HTTPS, and use the same wildcard certifica
 | `music.` | `navidrome:4533` | http | Navidrome |
 | `slskd.` | `slskd:5030` | http | slskd web UI, websockets on |
 | `unifi.` | `192.168.1.10:11443` | https | UniFi OS Server; "block common exploits" is off for this host |
+| `ours.` | `ours:3000` | http | Ours. Advanced config: `client_max_body_size 40m`. Also public through Funnel, which bypasses this proxy |
 | `ha.` | `192.168.1.10:8123` | http | Home Assistant (host network). Websockets on |
 
 ## Listening ports on the host

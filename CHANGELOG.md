@@ -4,6 +4,33 @@ A dated record of changes made to the server. Each entry corresponds to one comm
 
 Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
+## 2027-01-01
+
+### Added Ours, the first service reachable from the internet
+
+**Problem.** A small self-built web app needed to work on a phone that is not in the tailnet. The ISP uses CGNAT, so port forwarding is not possible, and adding the phone to the tailnet would have given it a route to the whole LAN.
+
+**Changed.**
+
+- New [Compose project](compose/ours/docker-compose.yml) `ours`: one Node container with SQLite, data in `/mnt/storage/ours`. It runs as a normal user with a read-only filesystem and no capabilities. The source is in a private repository.
+- Tailscale Funnel forwards public HTTPS to the app on `127.0.0.1:3080`, and to nothing else. The tailnet policy allows Funnel only for this server's tag. On the LAN and tailnet the app is also behind Nginx Proxy Manager.
+- [`homelab-backup.sh`](scripts/homelab-backup.sh) has two new steps: a consistent copy of the app's database with its code and `.env`, and its photos as a separate snapshot tagged `homelab-ours`.
+- Corrected the pages that said the server has no inbound path from the internet.
+
+**Found while testing, and fixed before or shortly after launch.**
+
+- The app saw every visitor as the Docker gateway, so one stranger's failed sign-ins would have locked everyone out. It now takes the address from the one proxy in front of it and ignores forged ones.
+- Password guesses sent at the same moment could get past the limit of 10. Attempts are now counted before the password is checked.
+
+**Verified.**
+
+- Through the public address: pages load with a valid certificate, private data returns 401 when signed out, and repeated wrong passwords are blocked even with forged addresses.
+- The new backup steps were restored from a test repository: the photos were identical and the app started from the restored data. A full run of the real backup then succeeded.
+
+**Still open.**
+
+- Updates to the app's base image and packages are manual.
+
 ## 2026-12-26
 
 ### Set up outgoing email for Vaultwarden
