@@ -1,0 +1,15 @@
+[Unit]
+Description=Remind on Discord to update Ours (at most once every 13 days)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=admin
+Group=admin
+EnvironmentFile=/etc/discord-notify.env
+StateDirectory=homelab-alerts
+# The timer runs weekly; the cooldown (13 days) turns that into every second Monday.
+ExecStart=/usr/bin/python3 -I /usr/local/bin/discord-notify.py --ping --key ours-update-reminder --cooldown 1123200 \
+  "Time to update Ours" \
+  "It is public, so it needs regular security fixes. Ask Claude Code to update Ours.\n\nOr, for the base image only, run:\ncd ~/projects/ours && docker compose build --pull && docker compose up -d"

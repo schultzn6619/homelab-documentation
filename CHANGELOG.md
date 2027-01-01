@@ -6,6 +6,18 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 ## 2027-01-01
 
+### Added a two-weekly reminder to update Ours
+
+**Problem.** Ours is public and built locally, so the weekly image update check does not cover it.
+
+**Changed.**
+
+- [`ours-update-reminder.timer`](system/ours-update-reminder.timer) runs every Monday at 09:30 and posts to Discord with a mention. systemd has no simple two-week schedule, so [the service](system/ours-update-reminder.service) uses the cooldown in `discord-notify.py` (13 days) to skip every other Monday.
+
+**Verified.**
+
+- Simulated seven Mondays against a fake webhook: it posted on every second one. The installed service then posted to the real webhook successfully.
+
 ### Added Ours, the first service reachable from the internet
 
 **Problem.** A small self-built web app needed to work on a phone that is not in the tailnet. The ISP uses CGNAT, so port forwarding is not possible, and adding the phone to the tailnet would have given it a route to the whole LAN.
