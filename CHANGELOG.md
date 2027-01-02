@@ -19,10 +19,7 @@ Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
 - The router returns the public Funnel addresses for the name, and the app answers 200 through each IPv4 address. The same request from the server failed before the change.
 - Other public names, the service domain and the server's short name still resolve.
-
-**Still open.**
-
-- Confirm on a phone on home Wi-Fi.
+- Ours works again on the phone that had the problem.
 
 ## 2027-01-01
 
