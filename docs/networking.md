@@ -27,6 +27,8 @@ flowchart LR
 
 The service domain is a DuckDNS subdomain. Every hostname under it resolves to the host's LAN address, `192.168.1.10`. That works for remote clients too, because Tailscale routes the LAN subnet.
 
+The router's local domain is `lan`. It must not be the tailnet's `ts.net` name: dnsmasq would then answer the server's Funnel name with its LAN address, and [Ours](services.md#ours) would fail on home Wi-Fi. A dnsmasq `server` entry also sends the Funnel name to the public resolver, so LAN clients use the same route as everyone else.
+
 The host itself has `CorpDNS` disabled in Tailscale, so it never takes DNS settings from the tailnet.
 
 Public DNS for the domain is only needed for the Let's Encrypt DNS-01 TXT challenge.

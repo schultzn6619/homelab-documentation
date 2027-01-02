@@ -4,6 +4,26 @@ A dated record of changes made to the server. Each entry corresponds to one comm
 
 Newest first. Finding numbers refer to [`docs/findings.md`](docs/findings.md).
 
+## 2027-01-02
+
+### Fixed Ours being unreachable from the home network
+
+**Problem.** Ours worked from the internet, but its public address failed on home Wi-Fi. The router's local DNS domain was set to the tailnet's `ts.net` name, and the server has a DHCP reservation. dnsmasq combined the two and answered the server's Funnel name with its LAN address, where Nginx Proxy Manager has no certificate for that name.
+
+**Changed.** On the router, in `/etc/config/dhcp` (previous copy in `/root/bak-2027-01-02/` on the router):
+
+- Local domain set to `lan`.
+- The Funnel name is forwarded to the public resolver (`dnsproxy`), because the router otherwise sends `ts.net` to Tailscale's own DNS.
+
+**Verified.**
+
+- The router returns the public Funnel addresses for the name, and the app answers 200 through each IPv4 address. The same request from the server failed before the change.
+- Other public names, the service domain and the server's short name still resolve.
+
+**Still open.**
+
+- Confirm on a phone on home Wi-Fi.
+
 ## 2027-01-01
 
 ### Added a two-weekly reminder to update Ours
